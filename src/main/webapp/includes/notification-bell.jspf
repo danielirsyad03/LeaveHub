@@ -680,20 +680,20 @@
 
                     return `
                         <a
-                            class="notification-dropdown-item${readClass}"
-                            href="${contextPath}/notification-read?id=${encodeURIComponent(item.id)}"
+                            class="notification-dropdown-item\${readClass}"
+                            href="\${contextPath}/notification-read?id=\${encodeURIComponent(item.id)}"
                         >
 
                             <div class="notification-dropdown-title">
-                                ${escapeHtml(item.title)}
+                                \${escapeHtml(item.title)}
                             </div>
 
                             <div class="notification-dropdown-message">
-                                ${escapeHtml(item.message)}
+                                \${escapeHtml(item.message)}
                             </div>
 
                             <span class="notification-dropdown-time">
-                                ${escapeHtml(item.createdAt)}
+                                \${escapeHtml(item.createdAt)}
                             </span>
 
                         </a>

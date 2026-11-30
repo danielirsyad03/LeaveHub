@@ -86,60 +86,7 @@
                         Pengurusan Inventori
                     </h1><p>
                         Urus, kemas kini dan pantau inventori syarikat.
-                    </p></div><div class="inventory-header-right"><a
-                        href="<%= request.getContextPath() %>/notifications"
-                        class="inventory-notification-btn"
-                        title="Notifikasi"
-                        aria-label="Notifikasi"
-                    ><svg
-                            viewBox="0 0 24 24"
-                            aria-hidden="true"
-                        ><path
-                                d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"
-                            ></path><path
-                                d="M13.73 21a2 2 0 0 1-3.46 0"
-                            ></path></svg><%
-                            Object unreadObj =
-                                session.getAttribute(
-                                    "unreadNotificationCount"
-                                );
-
-                            int unreadNotificationCount = 0;
-
-                            if (unreadObj != null) {
-
-                                try {
-
-                                    unreadNotificationCount =
-                                        Integer.parseInt(
-                                            String.valueOf(
-                                                unreadObj
-                                            )
-                                        );
-
-                                }
-                                catch (
-                                    NumberFormatException ignored
-                                ) {
-
-                                    unreadNotificationCount = 0;
-                                }
-                            }
-
-
-                            if (
-                                unreadNotificationCount > 0
-                            ) {
-                        %><span
-                                class="inventory-notification-badge"
-                            ><%= unreadNotificationCount > 99
-                                    ? "99+"
-                                    : String.valueOf(
-                                        unreadNotificationCount
-                                    )
-                                %></span><%
-                            }
-                        %></a><div class="inventory-user-card"><div class="inventory-user-avatar"><%
+                    </p></div><div class="inventory-header-right"><jsp:include page="/includes/notification-bell.jsp" /><div class="inventory-user-card"><div class="inventory-user-avatar"><%
                                 String initial = "P";
 
                                 if (

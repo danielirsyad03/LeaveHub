@@ -1571,6 +1571,9 @@
                 -->
 
                 <div class="vehicle-header-actions">
+                    <div class="pkb-header-actions" style="display:flex;align-items:center;gap:8px;">
+                        <jsp:include page="/includes/notification-bell.jsp" />
+                    </div>
 
                     <div class="user-chip">
 

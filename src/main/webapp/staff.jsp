@@ -376,7 +376,9 @@ html,body{max-width:100%;overflow-x:hidden}
 
                 </div>
 
-                <div class="user-chip">
+                <div class="pkb-header-actions" style="display:flex;align-items:center;gap:8px;">
+                    <jsp:include page="/includes/notification-bell.jsp" />
+                    <div class="user-chip">
 
                     <div class="avatar">
                         <%= htmlEscape(
@@ -391,6 +393,8 @@ html,body{max-width:100%;overflow-x:hidden}
                 </div>
 
             </div>
+
+                </div>
 
             <!-- =================================================
                  ERROR

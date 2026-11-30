@@ -1334,6 +1334,26 @@
 
            ========================================================= */
 
+                .attendance-feedback {
+            display: block;
+            margin-top: 15px;
+            padding: 12px 15px;
+            border-radius: 9px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .attendance-feedback.error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+        }
+
+        .attendance-feedback.success {
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: #047857;
+        }
         #locationMessage {
 
             display:
@@ -2609,7 +2629,17 @@
 
                      ================================================= -->
 
-                <div
+                                <% if (request.getAttribute("attendanceSuccess") != null) { %>
+                <div class="attendance-feedback success" role="status">
+                    <%= esc(String.valueOf(request.getAttribute("attendanceSuccess"))) %>
+                </div>
+                <% } %>
+                <% if (request.getAttribute("attendanceError") != null) { %>
+                <div class="attendance-feedback error" role="alert">
+                    <%= esc(String.valueOf(request.getAttribute("attendanceError"))) %>
+                </div>
+                <% } %>
+<div
 
                     id="locationMessage"
 
@@ -2823,6 +2853,17 @@
 
          */
 
+        if (window.isSecureContext === false) {
+
+            showLocationMessage(
+                "error",
+                "Check In tidak dihantar kerana pelayar menyekat lokasi pada sambungan HTTP ini. Buka sistem melalui HTTPS atau localhost, kemudian benarkan akses lokasi."
+            );
+
+            return;
+
+        }
+
         if (!navigator.geolocation) {
 
             showLocationMessage(
@@ -2985,7 +3026,7 @@
 
                         errorMessage =
 
-                            "Kebenaran lokasi telah ditolak. Sila benarkan Location untuk laman localhost ini melalui tetapan pelayar dan cuba sekali lagi.";
+                            "Akses lokasi ditolak. Benarkan Location untuk laman ini dalam tetapan pelayar dan cuba Check In sekali lagi.";
 
                         break;
 

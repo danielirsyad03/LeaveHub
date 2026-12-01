@@ -374,23 +374,7 @@ public class ApprovalServlet extends HttpServlet {
 
 
 
-        if (
-
-            isHOD
-
-            &&
-
-            !(
-
-                "SUPPORT".equals(action)
-
-                ||
-
-                "NOT_SUPPORT".equals(action)
-
-            )
-
-        ) {
+        if (isHOD && !("APPROVE".equals(action) || "REJECT".equals(action))) {
 
 
 
@@ -562,7 +546,8 @@ public class ApprovalServlet extends HttpServlet {
 
 
 
-                    u.hod_id
+                    u.hod_id,
+                    u.backup_hod_id
 
 
 
@@ -627,6 +612,7 @@ public class ApprovalServlet extends HttpServlet {
 
 
             Integer assignedHodId;
+            Integer assignedBackupHodId;
 
 
 
@@ -836,6 +822,9 @@ public class ApprovalServlet extends HttpServlet {
 
                             : hodValue;
 
+                    int backupHodValue = rs.getInt("backup_hod_id");
+                    assignedBackupHodId = rs.wasNull() ? null : backupHodValue;
+
                 }
 
             }
@@ -843,6 +832,16 @@ public class ApprovalServlet extends HttpServlet {
 
 
 
+
+            if (!currentUserId.equals(assignedHodId)
+                    && !currentUserId.equals(assignedBackupHodId)) {
+                con.rollback();
+                response.sendError(
+                    HttpServletResponse.SC_FORBIDDEN,
+                    "Permohonan ini hanya boleh diputuskan oleh pegawai semakan utama atau sandaran yang ditetapkan."
+                );
+                return;
+            }
 
             // =================================================
 
@@ -966,7 +965,7 @@ public class ApprovalServlet extends HttpServlet {
 
 
 
-         if (isHOD) {
+         if (isHOD && ("SUPPORT".equals(action) || "NOT_SUPPORT".equals(action))) {
 
 
 
@@ -980,13 +979,8 @@ public class ApprovalServlet extends HttpServlet {
 
              if (
 
-                 assignedHodId == null
-
-                 ||
-
-                 assignedHodId.intValue()
-
-                     != currentUserId.intValue()
+                 !currentUserId.equals(assignedHodId)
+                 && !currentUserId.equals(assignedBackupHodId)
 
              ) {
 
@@ -1518,35 +1512,7 @@ public class ApprovalServlet extends HttpServlet {
 
 
 
-            if (isManagement) {
-
-
-
-
-
-                if (
-
-                    !"PENDING_MANAGEMENT"
-
-                        .equalsIgnoreCase(
-
-                            oldStatus
-
-                        )
-
-                ) {
-
-
-
-                    moveLegacyApplicationToManagement(
-
-                        con,
-
-                        applicationId
-
-                    );
-
-                }
+            if (isManagement || isHOD) {
 
 
 
@@ -1778,7 +1744,7 @@ public class ApprovalServlet extends HttpServlet {
 
                         currentUserId,
 
-                        "MANAGEMENT",
+                        isHOD ? "HEAD_OF_UNIT" : "MANAGEMENT",
 
                         "APPROVED",
 
@@ -1856,7 +1822,8 @@ public class ApprovalServlet extends HttpServlet {
 
                         + leaveTypeName
 
-                        + " anda telah diluluskan oleh Pengurusan.",
+                        + " anda telah diluluskan oleh "
+                        + (isHOD ? "Pegawai Semakan Cuti" : "Pengurusan") + ".",
 
                         "LEAVE",
 
@@ -1882,7 +1849,7 @@ public class ApprovalServlet extends HttpServlet {
 
                         request,
 
-                        "MANAGEMENT_APPROVE_LEAVE",
+                        isHOD ? "APPROVE_LEAVE" : "MANAGEMENT_APPROVE_LEAVE",
 
                         "Meluluskan permohonan cuti "
 
@@ -1974,7 +1941,7 @@ public class ApprovalServlet extends HttpServlet {
 
                         currentUserId,
 
-                        "MANAGEMENT",
+                        isHOD ? "HEAD_OF_UNIT" : "MANAGEMENT",
 
                         "REJECTED",
 
@@ -2028,7 +1995,8 @@ public class ApprovalServlet extends HttpServlet {
 
                         + leaveTypeName
 
-                        + " anda tidak diluluskan oleh Pengurusan.";
+                        + " anda tidak diluluskan oleh "
+                        + (isHOD ? "Pegawai Semakan Cuti." : "Pengurusan.");
 
 
 
@@ -2100,7 +2068,7 @@ public class ApprovalServlet extends HttpServlet {
 
                         request,
 
-                        "MANAGEMENT_REJECT_LEAVE",
+                        isHOD ? "REJECT_LEAVE" : "MANAGEMENT_REJECT_LEAVE",
 
                         "Menolak permohonan cuti "
 

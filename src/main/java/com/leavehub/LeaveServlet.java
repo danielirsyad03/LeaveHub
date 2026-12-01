@@ -915,7 +915,7 @@ public class LeaveServlet extends HttpServlet {
                     ?,
                     ?,
                     ?,
-                    'PENDING_MANAGEMENT',
+                    'PENDING_HEAD',
                     CURRENT_TIMESTAMP
                 )
             """;
@@ -1032,20 +1032,24 @@ public class LeaveServlet extends HttpServlet {
                         keys.getInt(1);
                 }
             }
-            // =================================================
-            // OPTIONAL HOD
-            // =================================================
             Integer hodId =
                 findHodId(
                     con,
                     userId
                 );
-            if (
-                hodId != null
-                &&
-                hodId != userId
-            ) {
-                String hodApprovalSql = """
+            Integer backupHodId = findBackupHodId(con, userId);
+            if (hodId == null || hodId == userId
+                    || (backupHodId != null && (hodId.equals(backupHodId) || backupHodId == userId))) {
+                con.rollback();
+                redirect(request, response, "approverNotConfigured");
+                return;
+            }
+            for (Integer assignedApproverId : new Integer[]{hodId, backupHodId}) {
+                if (assignedApproverId == null) continue;
+                int approverId = assignedApproverId;
+                String approvalLevel = "MANAGEMENT".equals(findUserRole(con, approverId))
+                    ? "MANAGEMENT" : "HEAD_OF_UNIT";
+                String approverSql = """
                     INSERT INTO leave_approvals
                     (
                         leave_id,
@@ -1059,7 +1063,7 @@ public class LeaveServlet extends HttpServlet {
                     (
                         ?,
                         ?,
-                        'HEAD_OF_UNIT',
+                        ?,
                         'PENDING',
                         NULL,
                         NULL
@@ -1068,54 +1072,17 @@ public class LeaveServlet extends HttpServlet {
                 try (
                     PreparedStatement ps =
                         con.prepareStatement(
-                            hodApprovalSql
+                            approverSql
                         )
                 ) {
                     ps.setInt(
                         1,
                         leaveId
                     );
-                    ps.setInt(
-                        2,
-                        hodId
-                    );
+                    ps.setInt(2, approverId);
+                    ps.setString(3, approvalLevel);
                     ps.executeUpdate();
                 }
-            }
-            // =================================================
-            // MANAGEMENT PENDING
-            // =================================================
-            String managementSql = """
-                INSERT INTO leave_approvals
-                (
-                    leave_id,
-                    approver_id,
-                    approval_level,
-                    decision,
-                    remarks,
-                    decision_date
-                )
-                VALUES
-                (
-                    ?,
-                    NULL,
-                    'MANAGEMENT',
-                    'PENDING',
-                    NULL,
-                    NULL
-                )
-            """;
-            try (
-                PreparedStatement ps =
-                    con.prepareStatement(
-                        managementSql
-                    )
-            ) {
-                ps.setInt(
-                    1,
-                    leaveId
-                );
-                ps.executeUpdate();
             }
             // =================================================
             // APPLICANT NAME
@@ -1149,43 +1116,24 @@ public class LeaveServlet extends HttpServlet {
                     applicantName
                     + " telah menghantar permohonan "
                     + leaveTypeName
-                    + " dan memerlukan semakan anda.",
+                    + " dan memerlukan keputusan anda sebagai pegawai semakan utama.",
                     "LEAVE",
                     leaveId
                 );
             }
             // =================================================
-            // NOTIFY MANAGEMENT
-            // =================================================
-            NotificationUtil.createForRole(
-                con,
-                "MANAGEMENT",
-                userId,
-                "LEAVE_MANAGEMENT_REVIEW",
-                "Permohonan Menunggu Keputusan",
-                applicantName
-                + " telah menghantar permohonan "
-                + leaveTypeName
-                + " untuk keputusan Pengurusan.",
-                "LEAVE",
-                leaveId
-            );
-            // =================================================
-            // NOTIFY HR / ADMIN
-            // =================================================
-            NotificationUtil.createForRole(
-                con,
-                "HR",
-                userId,
-                "LEAVE_HR_INFO",
-                "Permohonan Cuti Baharu",
-                applicantName
-                + " telah menghantar permohonan "
-                + leaveTypeName
-                + ".",
-                "LEAVE",
-                leaveId
-            );
+            if (backupHodId != null) {
+                NotificationUtil.create(
+                    con,
+                    backupHodId,
+                    "LEAVE_HOD_REVIEW",
+                    "Permohonan Cuti Baharu (Sandaran)",
+                    applicantName + " telah menghantar permohonan " + leaveTypeName
+                        + ". Anda ialah pegawai semakan sandaran dan boleh meluluskan jika pegawai utama tidak tersedia.",
+                    "LEAVE",
+                    leaveId
+                );
+            }
             // =================================================
             // AUDIT TRAIL
             //
@@ -1204,8 +1152,8 @@ public class LeaveServlet extends HttpServlet {
             // =================================================
             // NO DEDUCTION HERE
             //
-            // Baki sebenar hanya berubah selepas Management
-            // meluluskan permohonan.
+            // Baki sebenar hanya berubah selepas pegawai semakan
+            // utama atau sandaran meluluskan permohonan.
             // =================================================
             con.commit();
             response.sendRedirect(
@@ -1528,6 +1476,29 @@ public class LeaveServlet extends HttpServlet {
             }
         }
         return null;
+    }
+
+    private Integer findBackupHodId(Connection con, int userId) throws SQLException {
+        String sql = "SELECT backup_hod_id FROM users WHERE id = ? LIMIT 1";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    int id = rs.getInt("backup_hod_id");
+                    if (!rs.wasNull()) return id;
+                }
+            }
+        }
+        return null;
+    }
+
+    private String findUserRole(Connection con, int userId) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement("SELECT role FROM users WHERE id = ?")) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString("role") : "";
+            }
+        }
     }
     // =========================================================
     // USER NAME

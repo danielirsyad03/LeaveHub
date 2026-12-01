@@ -353,6 +353,7 @@ public class AdminServlet extends HttpServlet {
                 u.department,
 
                 u.hod_id,
+                u.backup_hod_id,
 
 
 
@@ -584,7 +585,7 @@ public class AdminServlet extends HttpServlet {
 
 
 
-        if (isHOD) {
+        if (isHOD || isManagement) {
 
 
 
@@ -599,6 +600,7 @@ public class AdminServlet extends HttpServlet {
 
 
                 WHERE u.hod_id = ?
+                   OR u.backup_hod_id = ?
 
 
 
@@ -614,7 +616,8 @@ public class AdminServlet extends HttpServlet {
 
 
 
-            // HR + MANAGEMENT boleh lihat semua rekod.
+            // HR boleh lihat semua rekod; only assigned HOD/Management
+            // users receive the applications that require their decision.
 
 
 
@@ -658,7 +661,7 @@ public class AdminServlet extends HttpServlet {
 
 
 
-            if (isHOD) {
+            if (isHOD || isManagement) {
 
 
 
@@ -669,6 +672,8 @@ public class AdminServlet extends HttpServlet {
                     currentUserId
 
                 );
+
+                ps.setInt(2, currentUserId);
 
             }
 
@@ -1433,16 +1438,12 @@ public class AdminServlet extends HttpServlet {
 
 
                     row.put(
-
                         "hodName",
-
-                        rs.getString(
-
-                            "hod_name"
-
-                        )
-
+                        rs.getString("hod_name")
                     );
+                    int assignedBackupHodId = rs.getInt("backup_hod_id");
+                    boolean hasAssignedBackupHod = !rs.wasNull();
+                    row.put("backupHodId", hasAssignedBackupHod ? assignedBackupHodId : null);
 
 
 
@@ -1828,6 +1829,9 @@ public class AdminServlet extends HttpServlet {
 
                         );
 
+                    boolean hodApproved = "APPROVED".equals(hodDecision);
+                    boolean hodRejected = "REJECTED".equals(hodDecision);
+
 
 
 
@@ -1875,6 +1879,9 @@ public class AdminServlet extends HttpServlet {
                         hodNotReviewed
 
                     );
+
+                    row.put("hodApproved", hodApproved);
+                    row.put("hodRejected", hodRejected);
 
 
 
@@ -1927,6 +1934,16 @@ public class AdminServlet extends HttpServlet {
 
 
 
+
+                    } else if (hodApproved) {
+
+                        hodDisplayStatus = "APPROVED";
+                        hodDisplayLabel = "Diluluskan oleh Pegawai Semakan Cuti";
+
+                    } else if (hodRejected) {
+
+                        hodDisplayStatus = "REJECTED";
+                        hodDisplayLabel = "Ditolak oleh Pegawai Semakan Cuti";
 
                     } else if (
 
@@ -2289,14 +2306,8 @@ public class AdminServlet extends HttpServlet {
 
 
                     boolean assignedToCurrentHod =
-
-                        hasAssignedHod
-
-                        &&
-
-                        assignedHodId ==
-
-                            currentUserId;
+                        (hasAssignedHod && assignedHodId == currentUserId)
+                        || (hasAssignedBackupHod && assignedBackupHodId == currentUserId);
 
 
 
@@ -2586,6 +2597,10 @@ public class AdminServlet extends HttpServlet {
 
                         notSupportedApplications++;
 
+                    } else if (hodApproved || hodRejected) {
+
+                        completedHodApplications++;
+
 
 
 
@@ -2824,7 +2839,7 @@ public class AdminServlet extends HttpServlet {
 
                         "pageTitle",
 
-                        "Sokongan Permohonan Cuti"
+                        "Kelulusan Permohonan Cuti"
 
                     );
 
@@ -2836,7 +2851,7 @@ public class AdminServlet extends HttpServlet {
 
                         "pageDescription",
 
-                        "Semak dan beri sokongan kepada permohonan cuti staf di bawah seliaan anda"
+                        "Semak, luluskan atau tolak permohonan cuti yang ditugaskan kepada anda sebagai pegawai utama atau sandaran"
 
                     );
 
@@ -2969,9 +2984,10 @@ public class AdminServlet extends HttpServlet {
 
         """;
 
-        if (isHOD) {
+        if (isHOD || isManagement) {
             sql += """
                 WHERE u.hod_id = ?
+                   OR u.backup_hod_id = ?
             """;
         }
 
@@ -2984,8 +3000,9 @@ public class AdminServlet extends HttpServlet {
             PreparedStatement ps = con.prepareStatement(sql)
         ) {
 
-            if (isHOD) {
+            if (isHOD || isManagement) {
                 ps.setInt(1, currentUserId);
+                ps.setInt(2, currentUserId);
             }
 
             try (ResultSet rs = ps.executeQuery()) {
@@ -3171,11 +3188,11 @@ public class AdminServlet extends HttpServlet {
 
 
 
-            case "PENDING_MANAGEMENT":
-
-
-
             case "PENDING_HEAD":
+
+                return "Menunggu Pegawai Semakan Cuti";
+
+            case "PENDING_MANAGEMENT":
 
 
 

@@ -1328,6 +1328,14 @@
                             );
 
                         } else if (
+                            "approverNotConfigured".equals(error)
+                        ) {
+
+                            out.print(
+                                "Pegawai semakan cuti utama belum ditetapkan. Sila hubungi Pentadbir Sistem sebelum menghantar permohonan."
+                            );
+
+                        } else if (
                             "insufficientBalance".equals(error)
                         ) {
 

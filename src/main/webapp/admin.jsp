@@ -193,7 +193,7 @@
 
             case "PENDING":
             case "PENDING_HEAD":
-                return "Menunggu Ketua Unit";
+                return "Menunggu Pegawai Semakan Cuti";
 
             case "PENDING_ADMIN":
             case "PENDING_MANAGEMENT":
@@ -360,7 +360,7 @@
                 ? "Kelulusan Permohonan Cuti"
                 : (
                     isHOD
-                        ? "Sokongan Permohonan Cuti"
+                        ? "Keputusan Permohonan Cuti"
                         : "Rekod Permohonan Cuti"
                 )
         );
@@ -373,7 +373,7 @@
                 ? "Semak dan buat keputusan akhir permohonan cuti staf"
                 : (
                     isHOD
-                        ? "Semak dan beri sokongan kepada permohonan cuti staf di bawah seliaan anda"
+                        ? "Luluskan atau tolak permohonan cuti yang ditugaskan kepada anda"
                         : "Lihat rekod dan status permohonan cuti staf"
                 )
         );
@@ -2233,11 +2233,11 @@
                     <% } else if (isHOD) { %>
 
                         <strong>
-                            Sokongan Ketua Unit
+                            Pegawai Semakan Cuti
                         </strong>
 
                         <p>
-                            Semak maklumat permohonan sebelum memberi sokongan atau tidak menyokong permohonan staf.
+                            Anda boleh meluluskan atau menolak permohonan yang ditugaskan kepada anda sebagai pegawai utama atau sandaran.
                         </p>
 
                     <% } else { %>
@@ -2247,7 +2247,7 @@
                         </strong>
 
                         <p>
-                            Semak maklumat dan sokongan Ketua Unit sebelum membuat keputusan akhir.
+                            Anda boleh meluluskan atau menolak permohonan yang ditugaskan kepada anda sebagai pegawai utama atau sandaran.
                         </p>
 
                     <% } %>
@@ -2332,7 +2332,7 @@
                         </strong>
 
                         <small>
-                            Sokongan telah diberikan
+                            Permohonan telah diputuskan
                         </small>
 
                     </button>
@@ -3542,13 +3542,13 @@
 
 
                                 <!-- =================================
-                                     SOKONGAN KETUA UNIT
+                                     PEGAWAI SEMAKAN CUTI
                                      ================================= -->
 
                                 <section class="modal-section">
 
                                     <h3 class="modal-section-title">
-                                        Sokongan Ketua Unit
+                                        Pegawai Semakan Cuti Utama
                                     </h3>
 
 
@@ -3558,7 +3558,7 @@
                                         <div class="detail-box">
 
                                             <span class="detail-label">
-                                                Ketua Unit
+                                                Pegawai Utama
                                             </span>
 
                                             <span class="detail-value">
@@ -3571,7 +3571,7 @@
                                         <div class="detail-box">
 
                                             <span class="detail-label">
-                                                Status Sokongan
+                                                Status Keputusan
                                             </span>
 
                                             <span class="detail-value">
@@ -3585,34 +3585,18 @@
                                                         "pending";
 
 
-                                                    if (
-                                                        "SUPPORTED".equalsIgnoreCase(
-                                                            hodStatus
-                                                        )
-                                                        ||
-                                                        "APPROVED".equalsIgnoreCase(
-                                                            hodStatus
-                                                        )
-                                                    ) {
+                                                    if ("APPROVED".equalsIgnoreCase(hodStatus)) {
 
                                                         hodLabel =
-                                                            "Disokong";
+                                                            "Diluluskan";
 
                                                         hodClass =
                                                             "supported";
 
-                                                    } else if (
-                                                        "NOT_SUPPORTED".equalsIgnoreCase(
-                                                            hodStatus
-                                                        )
-                                                        ||
-                                                        "REJECTED".equalsIgnoreCase(
-                                                            hodStatus
-                                                        )
-                                                    ) {
+                                                    } else if ("REJECTED".equalsIgnoreCase(hodStatus)) {
 
                                                         hodLabel =
-                                                            "Tidak Disokong";
+                                                            "Ditolak";
 
                                                         hodClass =
                                                             "not-supported";
@@ -3661,7 +3645,7 @@
                                         <div class="detail-box full note">
 
                                             <span class="detail-label">
-                                                Catatan Ketua Unit
+                                                Catatan Pegawai Semakan Cuti
                                             </span>
 
                                             <span class="detail-value">
@@ -3719,7 +3703,7 @@
 
 
                                             <strong>
-                                                Tindakan Ketua Unit
+                                                Keputusan Pegawai Semakan Cuti
                                             </strong>
 
 
@@ -3729,7 +3713,7 @@
                                             ></textarea>
 
                                             <span class="decision-help">
-                                                Catatan adalah pilihan untuk Sokong dan wajib sekiranya memilih Tidak Sokong.
+                                                Catatan pilihan untuk lulus dan wajib sekiranya menolak permohonan.
                                             </span>
 
 
@@ -3738,20 +3722,20 @@
                                                 <button
                                                     type="submit"
                                                     name="action"
-                                                    value="NOT_SUPPORT"
+                                                    value="REJECT"
                                                     class="action-button not-support"
                                                 >
-                                                    Tidak Sokong
+                                                    Tolak
                                                 </button>
 
 
                                                 <button
                                                     type="submit"
                                                     name="action"
-                                                    value="SUPPORT"
+                                                    value="APPROVE"
                                                     class="action-button support"
                                                 >
-                                                    Sokong
+                                                    Luluskan
                                                 </button>
 
                                             </div>
@@ -3771,7 +3755,7 @@
                                 <section class="modal-section">
 
                                     <h3 class="modal-section-title">
-                                        Keputusan Pengurusan
+                                        <%= isHOD ? "Keputusan Akhir" : "Keputusan Pengurusan" %>
                                     </h3>
 
 
@@ -3848,7 +3832,12 @@
                                         boolean managementCanAct =
                                             isManagement
                                             &&
-                                            !"CANCELLED".equals(status);
+                                            (
+                                                "PENDING".equals(status)
+                                                || "PENDING_HEAD".equals(status)
+                                                || "PENDING_ADMIN".equals(status)
+                                                || "PENDING_MANAGEMENT".equals(status)
+                                            );
 
                                     %>
 

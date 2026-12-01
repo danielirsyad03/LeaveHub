@@ -250,13 +250,13 @@ html,body{max-width:100%;overflow-x:hidden}
 /* Table */
 .staff-table-wrap{width:100%;max-width:100%;overflow-x:auto}
 .staff-table{width:100%;min-width:1050px;table-layout:fixed;border-collapse:collapse}
-.staff-table th:nth-child(1),.staff-table td:nth-child(1){width:17%}
-.staff-table th:nth-child(2),.staff-table td:nth-child(2){width:13%}
-.staff-table th:nth-child(3),.staff-table td:nth-child(3){width:13%}
-.staff-table th:nth-child(4),.staff-table td:nth-child(4){width:15%}
-.staff-table th:nth-child(5),.staff-table td:nth-child(5){width:9%}
-.staff-table th:nth-child(6),.staff-table td:nth-child(6){width:11%}
-.staff-table th:nth-child(7),.staff-table td:nth-child(7){width:22%}
+.staff-table th:nth-child(1),.staff-table td:nth-child(1){width:16%}
+.staff-table th:nth-child(2),.staff-table td:nth-child(2){width:11%}
+.staff-table th:nth-child(3),.staff-table td:nth-child(3){width:12%}
+.staff-table th:nth-child(4),.staff-table td:nth-child(4){width:13%}
+.staff-table th:nth-child(5),.staff-table td:nth-child(5){width:18%}
+.staff-table th:nth-child(6),.staff-table td:nth-child(6){width:9%}
+.staff-table th:nth-child(7),.staff-table td:nth-child(7){width:21%}
 .staff-table thead th{padding:12px 8px;background:#f8f9fb;border-bottom:1px solid #e8ebef;color:#68758a;font-size:11.5px;font-weight:600;line-height:1.3;text-align:left;text-transform:uppercase}
 .staff-table tbody td{padding:13px 8px;border-bottom:1px solid #edf0f3;color:#536075;font-size:13px;font-weight:400;line-height:1.45;vertical-align:middle;overflow-wrap:anywhere}
 .staff-table tbody tr:hover{background:#fdfafa}
@@ -276,6 +276,9 @@ html,body{max-width:100%;overflow-x:hidden}
 .staff-table .staff-btn{width:auto;min-width:0;min-height:34px;padding:6px 9px;font-size:11px;line-height:1.1;white-space:normal;overflow-wrap:normal}
 .staff-table td:nth-child(6) .staff-btn.gold{width:auto;min-height:34px;padding:6px 9px;font-size:11px;font-weight:400}
 .staff-table .staff-btn.gold{max-width:none}
+.staff-approver-form{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0}
+.staff-approver-form label{color:#758095;font-size:10px;font-weight:600;text-transform:uppercase}
+.staff-approver-form select{width:100%;min-width:0;height:32px;padding:4px 6px;border:1px solid #dfe3e9;border-radius:7px;background:#fff;color:#536075;font:400 11px inherit}
 
 /* Empty */
 .staff-empty{padding:45px 20px!important;text-align:center}
@@ -436,6 +439,18 @@ html,body{max-width:100%;overflow-x:hidden}
                                 "Ketua Unit yang dipilih bukan daripada jabatan yang sama."
                             );
 
+                        } else if ("invalidApprover".equals(error)) {
+
+                            out.print(
+                                "Pegawai semakan cuti mestilah Ketua Unit daripada jabatan staf yang sama."
+                            );
+
+                        } else if ("invalidBackupApprover".equals(error)) {
+
+                            out.print(
+                                "Pilih pegawai semakan utama dan sandaran yang berbeza daripada jabatan staf yang sama."
+                            );
+
                         } else if ("emailExists".equals(error)) {
 
                             out.print(
@@ -568,6 +583,12 @@ html,body{max-width:100%;overflow-x:hidden}
 
                             out.print(
                                 "Kuota cuti staf berjaya dikemas kini."
+                            );
+
+                        } else if ("approverUpdated".equals(success)) {
+
+                            out.print(
+                                "Pegawai semakan cuti utama dan sandaran berjaya dikemas kini."
                             );
 
                         } else {
@@ -709,7 +730,7 @@ html,body{max-width:100%;overflow-x:hidden}
                 <div class="staff-summary-card">
 
                     <span>
-                        Ketua Unit
+                        Pegawai semakan cuti
                     </span>
 
                     <strong>
@@ -717,7 +738,7 @@ html,body{max-width:100%;overflow-x:hidden}
                     </strong>
 
                     <small>
-                        Ketua bahagian / unit
+                        Ditugaskan kepada staf mengikut jabatan
                     </small>
 
                 </div>
@@ -828,7 +849,7 @@ html,body{max-width:100%;overflow-x:hidden}
                                 <th>Jawatan</th>
                                 <th>Jenis Pengguna</th>
                                 <th>Jabatan</th>
-                                <th>Ketua Unit</th>
+                                <th>Pegawai Semakan Cuti</th>
                                 <th>Kuota Cuti</th>
                                 <th>Tindakan</th>
                             </tr>
@@ -878,6 +899,7 @@ html,body{max-width:100%;overflow-x:hidden}
 
                                     Object hodId =
                                         r.get("hodId");
+                                    Object backupHodId = r.get("backupHodId");
                         %>
 
                             <tr class="staff-row">
@@ -949,12 +971,46 @@ html,body{max-width:100%;overflow-x:hidden}
                                 </td>
 
                                 <td>
-
-                                    <%= hodName.isBlank()
-                                        ? "—"
-                                        : htmlEscape(hodName)
-                                    %>
-
+                                    <% if ("STAFF".equals(staffRole) || "HOD".equals(staffRole) || "MANAGEMENT".equals(staffRole) || "HR".equals(staffRole)) { %>
+                                        <form method="post" action="<%= request.getContextPath() %>/staff" class="staff-approver-form">
+                                            <input type="hidden" name="action" value="setApprover">
+                                            <input type="hidden" name="id" value="<%= htmlEscape(r.get("id")) %>">
+                                            <label>Utama</label>
+                                            <select name="hodId" aria-label="Pegawai semakan cuti utama untuk <%= htmlEscape(r.get("name")) %>" required>
+                                                <option value="">Pilih pegawai</option>
+                                                <% if (hods != null) { for (java.util.Map<String, Object> hod : hods) {
+                                                    String hodDepartment = hod.get("department") == null ? "" : String.valueOf(hod.get("department"));
+                                                    String hodRole = String.valueOf(hod.get("role"));
+                                                    boolean eligible = "MANAGEMENT".equals(hodRole) || ("HOD".equals(hodRole) && (department.isBlank() || department.equals(hodDepartment)));
+                                                    if (eligible && !String.valueOf(r.get("id")).equals(String.valueOf(hod.get("id")))) {
+                                                        String optionId = String.valueOf(hod.get("id"));
+                                                %>
+                                                    <option value="<%= htmlEscape(optionId) %>" <%= hodId != null && optionId.equals(String.valueOf(hodId)) ? "selected" : "" %>>
+                                                        <%= htmlEscape(hod.get("name")) %> · <%= "MANAGEMENT".equals(hodRole) ? "Pengurusan" : "Ketua Unit" %>
+                                                    </option>
+                                                <% } } } %>
+                                            </select>
+                                            <label>Sandaran (pilihan)</label>
+                                            <select name="backupHodId" aria-label="Pegawai semakan cuti sandaran untuk <%= htmlEscape(r.get("name")) %>">
+                                                <option value="">Tiada pegawai sandaran</option>
+                                                <% if (hods != null) { for (java.util.Map<String, Object> hod : hods) {
+                                                    String hodDepartment = hod.get("department") == null ? "" : String.valueOf(hod.get("department"));
+                                                    String hodRole = String.valueOf(hod.get("role"));
+                                                    boolean eligible = "MANAGEMENT".equals(hodRole) || ("HOD".equals(hodRole) && (department.isBlank() || department.equals(hodDepartment)));
+                                                    if (eligible && !String.valueOf(r.get("id")).equals(String.valueOf(hod.get("id")))) {
+                                                        String optionId = String.valueOf(hod.get("id"));
+                                                %>
+                                                    <option value="<%= htmlEscape(optionId) %>" <%= backupHodId != null && optionId.equals(String.valueOf(backupHodId)) ? "selected" : "" %>>
+                                                        <%= htmlEscape(hod.get("name")) %> · <%= "MANAGEMENT".equals(hodRole) ? "Pengurusan" : "Ketua Unit" %>
+                                                    </option>
+                                                <% } } } %>
+                                            </select>
+                                            <button type="submit" class="staff-btn secondary">Simpan</button>
+                                        </form>
+                                    <% } else { %>
+                                        <%= hodName.isBlank() ? "—" : htmlEscape(hodName) %><br>
+                                        <small>Sandaran: <%= r.get("backupHodName") == null ? "—" : htmlEscape(r.get("backupHodName")) %></small>
+                                    <% } %>
                                 </td>
 
                                 <td>
@@ -2003,7 +2059,7 @@ html,body{max-width:100%;overflow-x:hidden}
                                 >
 
                                     <label>
-                                        Ketua Unit
+                                        Pegawai semakan cuti (Ketua Unit)
                                     </label>
 
                                     <select
@@ -2029,21 +2085,19 @@ html,body{max-width:100%;overflow-x:hidden}
                                                             : String.valueOf(
                                                                 hod.get("department")
                                                             );
+                                                    String hodRole = String.valueOf(hod.get("role"));
                                         %>
 
                                             <option
                                                 value="<%= hod.get("id") %>"
                                                 data-department="<%= htmlEscape(hodDepartment) %>"
+                                                data-role="<%= htmlEscape(hodRole) %>"
                                             >
                                                 <%= htmlEscape(
                                                     hod.get("name")
                                                 ) %>
                                                 -
-                                                <%= htmlEscape(
-                                                    departmentName(
-                                                        hodDepartment
-                                                    )
-                                                ) %>
+                                                <%= "MANAGEMENT".equals(hodRole) ? "Pengurusan" : htmlEscape(departmentName(hodDepartment)) %>
                                             </option>
 
                                         <%
@@ -2289,7 +2343,7 @@ html,body{max-width:100%;overflow-x:hidden}
                                 >
 
                                     <label>
-                                        Ketua Unit
+                                        Pegawai semakan cuti (Ketua Unit)
                                     </label>
 
                                     <select
@@ -2315,21 +2369,19 @@ html,body{max-width:100%;overflow-x:hidden}
                                                             : String.valueOf(
                                                                 hod.get("department")
                                                             );
+                                                    String hodRole = String.valueOf(hod.get("role"));
                                         %>
 
                                             <option
                                                 value="<%= hod.get("id") %>"
                                                 data-department="<%= htmlEscape(hodDepartment) %>"
+                                                data-role="<%= htmlEscape(hodRole) %>"
                                             >
                                                 <%= htmlEscape(
                                                     hod.get("name")
                                                 ) %>
                                                 -
-                                                <%= htmlEscape(
-                                                    departmentName(
-                                                        hodDepartment
-                                                    )
-                                                ) %>
+                                                <%= "MANAGEMENT".equals(hodRole) ? "Pengurusan" : htmlEscape(departmentName(hodDepartment)) %>
                                             </option>
 
                                         <%
@@ -2632,8 +2684,8 @@ function filterAddHods() {
             }
 
             option.hidden =
-                option.dataset.department !==
-                department;
+                option.dataset.role !== "MANAGEMENT" &&
+                option.dataset.department !== department;
         }
     );
 }
@@ -2930,8 +2982,8 @@ function filterEditHods() {
             }
 
             option.hidden =
-                option.dataset.department !==
-                department;
+                option.dataset.role !== "MANAGEMENT" &&
+                option.dataset.department !== department;
         }
     );
 

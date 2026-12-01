@@ -111,13 +111,18 @@ public class StaffServlet extends HttpServlet {
                 u.role,
                 u.department,
                 u.hod_id,
+                u.backup_hod_id,
                 h.name AS hod_name,
+                bh.name AS backup_hod_name,
                 u.force_password_change
 
             FROM users u
 
             LEFT JOIN users h
                 ON u.hod_id = h.id
+
+            LEFT JOIN users bh
+                ON u.backup_hod_id = bh.id
 
             ORDER BY
                 CASE u.role
@@ -142,12 +147,12 @@ public class StaffServlet extends HttpServlet {
                 id,
                 name,
                 position,
+                role,
                 department
 
             FROM users
 
-            WHERE role = 'HOD'
-              AND department IS NOT NULL
+            WHERE role IN ('HOD', 'MANAGEMENT')
 
             ORDER BY
                 department ASC,
@@ -310,6 +315,9 @@ public class StaffServlet extends HttpServlet {
                         );
                     }
 
+                    int backupHodId = rs.getInt("backup_hod_id");
+                    row.put("backupHodId", rs.wasNull() ? null : backupHodId);
+
 
                     row.put(
                         "hodName",
@@ -317,6 +325,8 @@ public class StaffServlet extends HttpServlet {
                             "hod_name"
                         )
                     );
+
+                    row.put("backupHodName", rs.getString("backup_hod_name"));
 
 
                     row.put(
@@ -507,6 +517,8 @@ public class StaffServlet extends HttpServlet {
                             "position"
                         )
                     );
+
+                    hod.put("role", rs.getString("role"));
 
 
                     hod.put(
@@ -738,6 +750,12 @@ public class StaffServlet extends HttpServlet {
 
                     break;
 
+                case "setapprover":
+
+                    setLeaveApprover(request, response);
+
+                    break;
+
 
                 case "delete":
 
@@ -777,6 +795,120 @@ public class StaffServlet extends HttpServlet {
                 "Operasi pengurusan staf gagal.",
                 e
             );
+        }
+    }
+
+    private void setLeaveApprover(
+            HttpServletRequest request,
+            HttpServletResponse response)
+            throws SQLException, IOException {
+
+        Integer staffId = parsePositiveInteger(request.getParameter("id"));
+        Integer hodId = parsePositiveInteger(request.getParameter("hodId"));
+        Integer backupHodId = parsePositiveInteger(request.getParameter("backupHodId"));
+        if (staffId == null) {
+            response.sendRedirect(request.getContextPath() + "/staff?error=notFound");
+            return;
+        }
+
+        try (Connection con = DBConnection.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                String staffSql = "SELECT name, department, role, hod_id, backup_hod_id FROM users WHERE id = ? FOR UPDATE";
+                String staffName;
+                String department;
+                Integer previousHodId;
+                Integer previousBackupHodId;
+                try (PreparedStatement ps = con.prepareStatement(staffSql)) {
+                    ps.setInt(1, staffId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next() || !("STAFF".equals(rs.getString("role"))
+                                || "HOD".equals(rs.getString("role"))
+                                || "HR".equals(rs.getString("role"))
+                                || "MANAGEMENT".equals(rs.getString("role")))) {
+                            con.rollback();
+                            response.sendRedirect(request.getContextPath() + "/staff?error=invalidApprover");
+                            return;
+                        }
+                        staffName = rs.getString("name");
+                        department = rs.getString("department");
+                        int previous = rs.getInt("hod_id");
+                        previousHodId = rs.wasNull() ? null : previous;
+                        int previousBackup = rs.getInt("backup_hod_id");
+                        previousBackupHodId = rs.wasNull() ? null : previousBackup;
+                    }
+                }
+
+                if (hodId == null || hodId.equals(staffId) || !isValidLeaveApprover(con, hodId, department)) {
+                    con.rollback();
+                    response.sendRedirect(request.getContextPath() + "/staff?error=invalidApprover");
+                    return;
+                }
+
+                if (backupHodId != null && (backupHodId.equals(hodId)
+                        || backupHodId.equals(staffId)
+                        || !isValidLeaveApprover(con, backupHodId, department))) {
+                    con.rollback();
+                    response.sendRedirect(request.getContextPath() + "/staff?error=invalidBackupApprover");
+                    return;
+                }
+
+                try (PreparedStatement ps = con.prepareStatement("UPDATE users SET hod_id = ?, backup_hod_id = ? WHERE id = ?")) {
+                    setNullableInteger(ps, 1, hodId);
+                    setNullableInteger(ps, 2, backupHodId);
+                    ps.setInt(3, staffId);
+                    ps.executeUpdate();
+                }
+
+                if (!java.util.Objects.equals(previousHodId, hodId)
+                        || !java.util.Objects.equals(previousBackupHodId, backupHodId)) {
+                    String approverName = lookupUserName(con, hodId);
+                    String backupName = lookupUserName(con, backupHodId);
+                    ActivityLogUtil.log(con, request, "UPDATE_LEAVE_APPROVER",
+                        "Menetapkan pegawai semakan cuti " + staffName + " kepada " + approverName
+                            + " (utama) dan " + backupName + " (sandaran)",
+                        "USER", staffId);
+                }
+                con.commit();
+            } catch (SQLException | RuntimeException e) {
+                try { con.rollback(); } catch (SQLException ignored) { }
+                throw e;
+            } finally {
+                try { con.setAutoCommit(true); } catch (SQLException ignored) { }
+            }
+        }
+        response.sendRedirect(request.getContextPath() + "/staff?success=approverUpdated");
+    }
+
+    private String lookupUserName(Connection con, Integer id) throws SQLException {
+        if (id == null) return "Tiada";
+        try (PreparedStatement ps = con.prepareStatement("SELECT name FROM users WHERE id = ?")) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString("name") : "Tidak diketahui";
+            }
+        }
+    }
+
+    private boolean isValidLeaveApprover(Connection con, int approverId, String department)
+            throws SQLException {
+        String sql = """
+            SELECT id
+            FROM users
+            WHERE id = ?
+              AND (
+                    (role = 'HOD' AND (? IS NULL OR department = ?))
+                    OR role = 'MANAGEMENT'
+              )
+            LIMIT 1
+        """;
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, approverId);
+            ps.setString(2, department);
+            ps.setString(3, department);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
         }
     }
 
@@ -1135,7 +1267,7 @@ public class StaffServlet extends HttpServlet {
                 &&
                 hodId != null
                 &&
-                !isValidHodForDepartment(
+                !isValidLeaveApprover(
                     con,
                     hodId,
                     department
@@ -1902,7 +2034,8 @@ public class StaffServlet extends HttpServlet {
                     email,
                     role,
                     department,
-                    hod_id
+                    hod_id,
+                    backup_hod_id
 
                 FROM users
 
@@ -1919,6 +2052,7 @@ public class StaffServlet extends HttpServlet {
             String oldRole;
             String oldDepartment;
             Integer oldHodId;
+            Integer oldBackupHodId;
 
 
             try (
@@ -2004,7 +2138,17 @@ public class StaffServlet extends HttpServlet {
                         oldHodId =
                             oldHodValue;
                     }
+
+                    int oldBackupValue = rs.getInt("backup_hod_id");
+                    oldBackupHodId = rs.wasNull() ? null : oldBackupValue;
                 }
+            }
+
+            Integer backupHodId =
+                sameText(oldDepartment, department) ? oldBackupHodId : null;
+            if (!"STAFF".equals(role) && role.equals(oldRole)
+                    && sameText(oldDepartment, department)) {
+                hodId = oldHodId;
             }
 
 
@@ -2019,7 +2163,7 @@ public class StaffServlet extends HttpServlet {
                 &&
                 hodId != null
                 &&
-                !isValidHodForDepartment(
+                !isValidLeaveApprover(
                     con,
                     hodId,
                     department
@@ -2082,7 +2226,8 @@ public class StaffServlet extends HttpServlet {
                     email = ?,
                     role = ?,
                     department = ?,
-                    hod_id = ?
+                    hod_id = ?,
+                    backup_hod_id = ?
 
                 WHERE id = ?
 
@@ -2134,9 +2279,11 @@ public class StaffServlet extends HttpServlet {
                     hodId
                 );
 
+                setNullableInteger(ps, 7, backupHodId);
+
 
                 ps.setInt(
-                    7,
+                    8,
                     id
                 );
 
@@ -2173,13 +2320,12 @@ public class StaffServlet extends HttpServlet {
             // =================================================
 
             if (
-                "HOD".equalsIgnoreCase(
-                    oldRole
-                )
+                ("HOD".equalsIgnoreCase(oldRole)
+                    || "MANAGEMENT".equalsIgnoreCase(oldRole))
                 &&
-                !"HOD".equals(
-                    role
-                )
+                !"HOD".equals(role)
+                &&
+                !"MANAGEMENT".equals(role)
             ) {
 
 
@@ -2187,9 +2333,10 @@ public class StaffServlet extends HttpServlet {
 
                     UPDATE users
 
-                    SET hod_id = NULL
+                    SET hod_id = NULL,
+                        backup_hod_id = NULL
 
-                    WHERE hod_id = ?
+                    WHERE hod_id = ? OR backup_hod_id = ?
 
                 """;
 
@@ -2206,6 +2353,7 @@ public class StaffServlet extends HttpServlet {
                         1,
                         id
                     );
+                    ps.setInt(2, id);
 
 
                     ps.executeUpdate();
@@ -2626,9 +2774,10 @@ public class StaffServlet extends HttpServlet {
 
                     UPDATE users
 
-                    SET hod_id = NULL
+                    SET hod_id = NULL,
+                        backup_hod_id = NULL
 
-                    WHERE hod_id = ?
+                    WHERE hod_id = ? OR backup_hod_id = ?
 
                 """;
 
@@ -2645,6 +2794,7 @@ public class StaffServlet extends HttpServlet {
                         1,
                         id
                     );
+                    ps.setInt(2, id);
 
 
                     ps.executeUpdate();

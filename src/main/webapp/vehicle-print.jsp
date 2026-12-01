@@ -1,5 +1,24 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
+<%!
+    private String departmentName(String department) {
+        if (department == null || department.isBlank()) {
+            return "—";
+        }
+
+        switch (department.trim().toUpperCase()) {
+            case "PENTADBIRAN_KORPORAT":
+                return "Pentadbiran dan Korporat";
+            case "KEWANGAN":
+                return "Kewangan";
+            case "PEMBANGUNAN_PERNIAGAAN_OPERASI":
+                return "Pembangunan Perniagaan dan Operasi";
+            default:
+                return department;
+        }
+    }
+%>
+
 <!DOCTYPE html>
 <html lang="ms">
 
@@ -1301,9 +1320,7 @@
 
                     <td class="value">
 
-                        ${empty application.applicant_department
-                            ? '-'
-                            : application.applicant_department}
+                        <%= departmentName((String) ((java.util.Map) request.getAttribute("application")).get("applicant_department")) %>
 
                     </td>
 

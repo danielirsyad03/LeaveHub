@@ -338,9 +338,14 @@ html,body{max-width:100%;overflow-x:hidden}
   .shared-quota-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:650px){
-  .staff-page-header,.staff-shell-header,.balance-staff-info{flex-direction:column;align-items:flex-start}
+  .staff-page-header{position:relative;display:block;min-height:54px;margin-bottom:20px}
+  .staff-page-title{width:calc(100% - 106px);max-width:calc(100% - 106px)}
+  html body main .staff-page-header .pkb-auto-header-actions{position:absolute;top:0;right:0;width:98px!important;justify-content:flex-end!important;gap:7px!important;margin:0!important}
+  html body main .staff-page-header .user-chip b{display:none!important}
+  .staff-shell-header,.balance-staff-info{flex-direction:column;align-items:flex-start}
   .staff-page-title h1{font-size:24px}
-  .staff-summary,.staff-form-grid,.temporary-credentials,.shared-quota-grid{grid-template-columns:1fr}
+  .staff-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .staff-form-grid,.temporary-credentials,.shared-quota-grid{grid-template-columns:1fr}
   .staff-form-group.full{grid-column:auto}
   .staff-header-actions{width:100%}
   .staff-header-actions .staff-btn{flex:1}
@@ -376,9 +381,7 @@ html,body{max-width:100%;overflow-x:hidden}
 
                 </div>
 
-                <div class="pkb-header-actions" style="display:flex;align-items:center;gap:8px;">
-                    <jsp:include page="/includes/notification-bell.jsp" />
-                    <div class="user-chip">
+                <div class="user-chip">
 
                     <div class="avatar">
                         <%= htmlEscape(
@@ -393,8 +396,6 @@ html,body{max-width:100%;overflow-x:hidden}
                 </div>
 
             </div>
-
-                </div>
 
             <!-- =================================================
                  ERROR

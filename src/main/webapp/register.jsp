@@ -36,6 +36,10 @@
 
         request.getAttribute("hods");
 
+    @SuppressWarnings("unchecked")
+    java.util.List<java.util.Map<String, Object>> departments =
+        (java.util.List<java.util.Map<String, Object>>) request.getAttribute("departments");
+
     String error =
 
         request.getParameter("error");
@@ -559,7 +563,7 @@ body.login-page{min-height:100vh;margin:0;padding:22px 16px;display:flex;align-i
 
             <label for="department">
 
-                Jabatan *
+                Jabatan (pilihan)
 
             </label>
 
@@ -569,7 +573,6 @@ body.login-page{min-height:100vh;margin:0;padding:22px 16px;display:flex;align-i
 
                 id="department"
 
-                required
 
             >
 
@@ -579,54 +582,12 @@ body.login-page{min-height:100vh;margin:0;padding:22px 16px;display:flex;align-i
 
                 </option>
 
-                <option
-
-                    value="PENTADBIRAN_KORPORAT"
-
-                    <%= "PENTADBIRAN_KORPORAT".equals(
-
-                        formDepartment
-
-                    ) ? "selected" : "" %>
-
-                >
-
-                    Pentadbiran dan Korporat
-
-                </option>
-
-                <option
-
-                    value="KEWANGAN"
-
-                    <%= "KEWANGAN".equals(
-
-                        formDepartment
-
-                    ) ? "selected" : "" %>
-
-                >
-
-                    Kewangan
-
-                </option>
-
-                <option
-
-                    value="PEMBANGUNAN_PERNIAGAAN_OPERASI"
-
-                    <%= "PEMBANGUNAN_PERNIAGAAN_OPERASI".equals(
-
-                        formDepartment
-
-                    ) ? "selected" : "" %>
-
-                >
-
-                    Pembangunan Perniagaan dan Operasi
-
-                </option>
-
+                <% if (departments != null) { for (java.util.Map<String, Object> department : departments) {
+                    String departmentName = String.valueOf(department.get("name")); %>
+                    <option value="<%= h(departmentName) %>" <%= departmentName.equals(formDepartment) ? "selected" : "" %>>
+                        <%= h(departmentName) %>
+                    </option>
+                <% } } %>
             </select>
 
         </div>

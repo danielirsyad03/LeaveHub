@@ -190,6 +190,11 @@ public class PrintLeaveServlet extends HttpServlet {
                 managementApprover.name
                     AS management_approver_name
 
+                ,unitSupport.decision AS unit_support_decision
+                ,unitSupport.remarks AS unit_support_remarks
+                ,unitSupport.decision_date AS unit_support_decision_date
+                ,unitSupportApprover.name AS unit_support_approver_name
+
             FROM leave_applications la
 
 
@@ -205,6 +210,20 @@ public class PrintLeaveServlet extends HttpServlet {
             LEFT JOIN users assignedHod
                 ON assignedHod.id =
                    u.hod_id
+
+
+            LEFT JOIN leave_approvals unitSupport
+                ON unitSupport.approval_id =
+                (
+                    SELECT MAX(su.approval_id)
+                    FROM leave_approvals su
+                    WHERE su.leave_id = la.id
+                      AND su.approval_level = 'ADMINISTRATION'
+                )
+
+
+            LEFT JOIN users unitSupportApprover
+                ON unitSupportApprover.id = unitSupport.approver_id
 
 
             LEFT JOIN leave_approvals hodApproval
@@ -702,6 +721,12 @@ public class PrintLeaveServlet extends HttpServlet {
                 // HOD NOT APPLICABLE
                 // =================================================
 
+                String unitSupportDecision = normalize(rs.getString("unit_support_decision"));
+                String assignedHodName = rs.getString("assigned_hod_name");
+                String applicationStatus = normalize(rs.getString("status"));
+                boolean supportStillPending = unitSupportDecision.isBlank()
+                    || "PENDING".equals(unitSupportDecision);
+
                 boolean hodNotApplicable =
                     "HOD".equals(
                         applicantRole
@@ -713,7 +738,12 @@ public class PrintLeaveServlet extends HttpServlet {
                     ||
                     "MANAGEMENT".equals(
                         applicantRole
-                    );
+                    )
+                    || assignedHodName == null
+                    || assignedHodName.isBlank()
+                    || "NOT_APPLICABLE".equals(unitSupportDecision)
+                    || (("APPROVED".equals(applicationStatus) || "REJECTED".equals(applicationStatus))
+                        && supportStillPending);
 
 
                 leave.put(
@@ -736,9 +766,7 @@ public class PrintLeaveServlet extends HttpServlet {
 
                 leave.put(
                     "assignedHodName",
-                    rs.getString(
-                        "assigned_hod_name"
-                    )
+                    assignedHodName
                 );
 
 
@@ -747,11 +775,7 @@ public class PrintLeaveServlet extends HttpServlet {
                 // =================================================
 
                 String hodDecision =
-                    normalize(
-                        rs.getString(
-                            "hod_decision"
-                        )
-                    );
+                    unitSupportDecision;
 
 
                 leave.put(
@@ -783,7 +807,7 @@ public class PrintLeaveServlet extends HttpServlet {
                 leave.put(
                     "hodRemarks",
                     rs.getString(
-                        "hod_remarks"
+                        "unit_support_remarks"
                     )
                 );
 
@@ -791,7 +815,7 @@ public class PrintLeaveServlet extends HttpServlet {
                 leave.put(
                     "hodDecisionDate",
                     rs.getTimestamp(
-                        "hod_decision_date"
+                        "unit_support_decision_date"
                     )
                 );
 
@@ -799,7 +823,7 @@ public class PrintLeaveServlet extends HttpServlet {
                 leave.put(
                     "hodApproverName",
                     rs.getString(
-                        "hod_approver_name"
+                        "unit_support_approver_name"
                     )
                 );
 

@@ -115,8 +115,18 @@ public class PrintLeaveListServlet extends HttpServlet {
                 "HR".equals(role);
 
 
-        boolean isHOD =
-                "HOD".equals(role);
+        boolean legacyHodRole = "HOD".equals(role);
+        boolean isUnitHead = legacyHodRole
+                || Boolean.TRUE.equals(session.getAttribute("canBeUnitHead"));
+        boolean isLeaveApprover = legacyHodRole
+                || Boolean.TRUE.equals(session.getAttribute("canBeLeaveApprover"));
+        boolean isHOD = isUnitHead || isLeaveApprover;
+        String requestedView = req.getParameter("view");
+        if (("support".equals(requestedView) && !isUnitHead)
+                || ("approver".equals(requestedView) && !isLeaveApprover)) {
+            resp.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
 
 
         boolean isManagement =
@@ -223,7 +233,8 @@ public class PrintLeaveListServlet extends HttpServlet {
         String sql;
 
 
-        if (isHOD) {
+        if ("support".equals(requestedView)
+                || (requestedView == null && isUnitHead && !isLeaveApprover)) {
 
             sql =
                     baseSql
@@ -234,6 +245,17 @@ public class PrintLeaveListServlet extends HttpServlet {
 
                     ORDER BY
                         l.submitted_at DESC
+
+                    """;
+
+        } else if ("approver".equals(requestedView)
+                || (requestedView == null && isLeaveApprover)) {
+
+            sql = baseSql + """
+
+                    WHERE (u.leave_approver_id = ? OR u.backup_leave_approver_id = ?)
+
+                    ORDER BY l.submitted_at DESC
 
                     """;
 
@@ -280,12 +302,13 @@ public class PrintLeaveListServlet extends HttpServlet {
             // HOD PARAMETER
             // =================================================
 
-            if (isHOD) {
-
-                ps.setInt(
-                    1,
-                    currentUserId
-                );
+            if ("support".equals(requestedView)
+                    || (requestedView == null && isUnitHead && !isLeaveApprover)) {
+                ps.setInt(1, currentUserId);
+            } else if ("approver".equals(requestedView)
+                    || (requestedView == null && isLeaveApprover)) {
+                ps.setInt(1, currentUserId);
+                ps.setInt(2, currentUserId);
             }
 
 
@@ -1473,11 +1496,17 @@ public class PrintLeaveListServlet extends HttpServlet {
             String backUrl;
 
 
-            if (isHOD) {
+            if ("support".equals(requestedView)
+                    || (requestedView == null && isUnitHead && !isLeaveApprover)) {
 
                 backUrl =
                         req.getContextPath()
-                        + "/hod-staff";
+                        + "/admin?view=support";
+
+            } else if ("approver".equals(requestedView)
+                    || (requestedView == null && isLeaveApprover)) {
+
+                backUrl = req.getContextPath() + "/admin?view=approver";
 
             } else {
 
@@ -1573,7 +1602,7 @@ public class PrintLeaveListServlet extends HttpServlet {
             if (isHOD) {
 
                 printTitle =
-                        "Senarai Permohonan Cuti Staf Di Bawah Seliaan";
+                        "Senarai Permohonan Cuti Untuk Semakan";
 
             } else {
 
@@ -2114,13 +2143,20 @@ public class PrintLeaveListServlet extends HttpServlet {
             String auditDescription;
 
 
-            if (isHOD) {
+            if ("support".equals(requestedView)
+                    || (requestedView == null && isUnitHead && !isLeaveApprover)) {
 
                 auditDescription =
                         "Mencetak senarai permohonan cuti staf di bawah seliaan"
                         + " ("
                         + count
                         + " rekod)";
+
+            } else if ("approver".equals(requestedView)
+                    || (requestedView == null && isLeaveApprover)) {
+
+                auditDescription = "Mencetak senarai permohonan cuti untuk semakan ("
+                        + count + " rekod)";
 
             } else {
 

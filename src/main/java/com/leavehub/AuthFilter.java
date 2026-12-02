@@ -11,6 +11,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 
 
 @WebFilter(
@@ -42,7 +46,6 @@ import java.io.IOException;
 
         "/admin",
         "/approval",
-        "/hod-staff",
 
 
         // =====================================================
@@ -143,6 +146,32 @@ public class AuthFilter implements Filter {
             return;
         }
 
+        // Stop an already signed-in session from continuing after HR
+        // deactivates its account.
+        try {
+            int userId = Integer.parseInt(session.getAttribute("userId").toString());
+            try (Connection con = DBConnection.getConnection();
+                 PreparedStatement ps = con.prepareStatement(
+                         "SELECT is_active, can_be_unit_head, can_be_leave_approver FROM users WHERE id = ?")) {
+                ps.setInt(1, userId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next() || !rs.getBoolean("is_active")) {
+                        session.invalidate();
+                        resp.sendRedirect(req.getContextPath() + "/?error=1");
+                        return;
+                    }
+                    session.setAttribute("canBeUnitHead", rs.getBoolean("can_be_unit_head"));
+                    session.setAttribute("canBeLeaveApprover", rs.getBoolean("can_be_leave_approver"));
+                }
+            }
+        } catch (NumberFormatException e) {
+            session.invalidate();
+            resp.sendRedirect(req.getContextPath() + "/");
+            return;
+        } catch (SQLException e) {
+            throw new ServletException("Tidak dapat mengesahkan status akaun.", e);
+        }
+
 
         // =====================================================
         // 2. GET ROLE
@@ -180,7 +209,10 @@ public class AuthFilter implements Filter {
 
 
         boolean isHOD =
-                "HOD".equals(role);
+                "HOD".equals(role) || Boolean.TRUE.equals(session.getAttribute("canBeUnitHead"));
+
+        boolean isLeaveApprover =
+                "HOD".equals(role) || Boolean.TRUE.equals(session.getAttribute("canBeLeaveApprover"));
 
 
         boolean isHR =
@@ -195,6 +227,8 @@ public class AuthFilter implements Filter {
             !isStaff
             &&
             !isHOD
+            &&
+            !isLeaveApprover
             &&
             !isHR
             &&
@@ -245,6 +279,8 @@ public class AuthFilter implements Filter {
             if (
                 !isHOD
                 &&
+                !isLeaveApprover
+                &&
                 !isManagement
                 &&
                 !isHR
@@ -281,6 +317,8 @@ public class AuthFilter implements Filter {
             if (
                 !isHOD
                 &&
+                !isLeaveApprover
+                &&
                 !isManagement
             ) {
 
@@ -303,48 +341,16 @@ public class AuthFilter implements Filter {
 
 
         // =====================================================
-        // 7. HOD STAFF
-        // =====================================================
-
-        if (
-            "/hod-staff".equals(path)
-        ) {
-
-            if (!isHOD) {
-
-                sendForbidden(
-                    req,
-                    resp
-                );
-
-                return;
-            }
-
-
-            chain.doFilter(
-                request,
-                response
-            );
-
-            return;
-        }
-
-
-        // =====================================================
         // 8. PRINT STAFF LIST
         //
-        // HR + HOD
+        // HR ONLY
         // =====================================================
 
         if (
             "/print-staff-list".equals(path)
         ) {
 
-            if (
-                !isHR
-                &&
-                !isHOD
-            ) {
+            if (!isHR) {
 
                 sendForbidden(
                     req,
@@ -378,6 +384,8 @@ public class AuthFilter implements Filter {
                 !isHR
                 &&
                 !isHOD
+                &&
+                !isLeaveApprover
                 &&
                 !isManagement
             ) {

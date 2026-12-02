@@ -149,6 +149,8 @@ public class DashboardServlet extends HttpServlet {
                 user.position
             );
 
+            req.setAttribute("appointmentDate", user.appointmentDate);
+
             req.setAttribute(
                 "email",
                 user.email
@@ -698,6 +700,7 @@ public class DashboardServlet extends HttpServlet {
                 id,
                 name,
                 position,
+                appointment_date,
                 email,
                 role,
                 department
@@ -735,6 +738,8 @@ public class DashboardServlet extends HttpServlet {
 
                 user.position =
                         rs.getString("position");
+
+                user.appointmentDate = rs.getDate("appointment_date");
 
                 user.email =
                         rs.getString("email");
@@ -2534,6 +2539,7 @@ public class DashboardServlet extends HttpServlet {
 
         String name;
         String position;
+        java.sql.Date appointmentDate;
         String email;
         String role;
         String department;

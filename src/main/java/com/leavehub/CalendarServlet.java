@@ -117,10 +117,11 @@ public class CalendarServlet extends HttpServlet {
                 );
 
 
-        boolean isHOD =
-                "HOD".equals(
-                    userRole
-                );
+        boolean isUnitHead = "HOD".equals(userRole)
+                || Boolean.TRUE.equals(session.getAttribute("canBeUnitHead"));
+        boolean isLeaveApprover = "HOD".equals(userRole)
+                || Boolean.TRUE.equals(session.getAttribute("canBeLeaveApprover"));
+        boolean isHOD = isUnitHead || isLeaveApprover;
 
 
         boolean isStaff =
@@ -133,6 +134,7 @@ public class CalendarServlet extends HttpServlet {
                 "MANAGEMENT".equals(
                     userRole
                 );
+        boolean hasGlobalCalendarScope = isHR || (isManagement && !isHOD);
 
 
         // =====================================================
@@ -207,9 +209,10 @@ public class CalendarServlet extends HttpServlet {
         // MANAGEMENT:
         //   Semua jadual cuti staf
         //
-        // HOD:
+        // Pegawai Semakan Cuti / Ketua Unit:
         //   1. Permohonan sendiri
-        //   2. Staf di bawah seliaan Ketua Unit
+        //   2. Applications routed to them as main/backup reviewer
+        //   3. Applications assigned to them for unit-head support
         //
         // STAFF:
         //   Permohonan sendiri
@@ -224,10 +227,7 @@ public class CalendarServlet extends HttpServlet {
         // HR / MANAGEMENT
         // =====================================================
 
-        if (
-            isHR ||
-            isManagement
-        ) {
+        if (hasGlobalCalendarScope) {
 
             sql = selectSQL + """
 
@@ -248,16 +248,8 @@ public class CalendarServlet extends HttpServlet {
 
 
         // =====================================================
-        // HOD
-        //
-        // IMPORTANT:
-        //
-        // l.user_id = ?
-        //     -> permohonan HOD sendiri
-        //
-        // u.hod_id = ?
-        //     -> permohonan staf bawah seliaan HOD
-        //
+        // Reviewer and unit-head permissions are combined. Each user sees
+        // requests routed to them, whether through review or support.
         // =====================================================
 
         } else if (isHOD) {
@@ -269,6 +261,10 @@ public class CalendarServlet extends HttpServlet {
                     l.user_id = ?
                     OR
                     u.hod_id = ?
+                    OR
+                    u.leave_approver_id = ?
+                    OR
+                    u.backup_leave_approver_id = ?
                 )
 
                 AND l.status IN
@@ -336,15 +332,11 @@ public class CalendarServlet extends HttpServlet {
 
 
                 // =============================================
-                // HOD
-                //
-                // TWO parameters:
-                //
-                // 1 = HOD's own user ID
-                // 2 = staff.hod_id
+                // Reviewer and unit-head queue: own application, unit
+                // support assignment, primary reviewer, or backup reviewer.
                 // =============================================
 
-                if (isHOD) {
+                if (!hasGlobalCalendarScope && isHOD) {
 
                     ps.setInt(
                         1,
@@ -356,6 +348,8 @@ public class CalendarServlet extends HttpServlet {
                         2,
                         userId
                     );
+                    ps.setInt(3, userId);
+                    ps.setInt(4, userId);
 
 
                 // =============================================
@@ -688,6 +682,9 @@ public class CalendarServlet extends HttpServlet {
             isHOD
         );
 
+        request.setAttribute("isUnitHead", isUnitHead);
+        request.setAttribute("isLeaveApprover", isLeaveApprover);
+
 
         request.setAttribute(
             "isStaff",
@@ -721,15 +718,7 @@ public class CalendarServlet extends HttpServlet {
         // 11. PAGE DESCRIPTION
         // =====================================================
 
-        if (isManagement) {
-
-            request.setAttribute(
-                "pageDescription",
-                "Lihat dan pantau jadual cuti semua staf serta cuti umum"
-            );
-
-
-        } else if (isHR) {
+        if (isHR || (isManagement && !isHOD)) {
 
             request.setAttribute(
                 "pageDescription",
@@ -741,7 +730,7 @@ public class CalendarServlet extends HttpServlet {
 
             request.setAttribute(
                 "pageDescription",
-                "Lihat jadual cuti anda dan staf di bawah seliaan serta cuti umum"
+                "Lihat jadual cuti anda dan permohonan staf yang ditugaskan kepada anda untuk semakan atau sokongan, serta cuti umum"
             );
 
 

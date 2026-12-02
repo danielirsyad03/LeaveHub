@@ -61,6 +61,8 @@ public class RegisterServlet extends HttpServlet {
             request
         );
 
+        loadDepartments(request);
+
 
         request
             .getRequestDispatcher(
@@ -129,12 +131,8 @@ public class RegisterServlet extends HttpServlet {
             );
 
 
-        String department =
-            clean(
-                request.getParameter(
-                    "department"
-                )
-            ).toUpperCase();
+        String department = clean(request.getParameter("department")).trim();
+        if (department.isBlank()) department = null;
 
 
         String hodValue =
@@ -164,8 +162,6 @@ public class RegisterServlet extends HttpServlet {
             confirmPassword == null
             ||
             confirmPassword.isBlank()
-            ||
-            department.isBlank()
         ) {
 
 
@@ -288,11 +284,7 @@ public class RegisterServlet extends HttpServlet {
         // DEPARTMENT
         // =====================================================
 
-        if (
-            !isValidDepartment(
-                department
-            )
-        ) {
+        if (department != null && !isValidDepartment(department)) {
 
 
             forwardError(
@@ -1015,6 +1007,24 @@ public class RegisterServlet extends HttpServlet {
         );
     }
 
+    private void loadDepartments(HttpServletRequest request) throws ServletException {
+        List<Map<String, Object>> departments = new ArrayList<>();
+        String sql = "SELECT department_id, department_name FROM departments ORDER BY department_name ASC";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Map<String, Object> department = new HashMap<>();
+                department.put("id", rs.getInt("department_id"));
+                department.put("name", rs.getString("department_name"));
+                departments.add(department);
+            }
+        } catch (SQLException e) {
+            throw new ServletException("Tidak dapat memuatkan senarai jabatan.", e);
+        }
+        request.setAttribute("departments", departments);
+    }
+
 
     // =========================================================
     // EMAIL EXISTS
@@ -1388,31 +1398,17 @@ public class RegisterServlet extends HttpServlet {
 
     private boolean isValidDepartment(
             String department) {
-
-
-        if (
-            department == null
-        ) {
-
+        if (department == null || department.isBlank()) return false;
+        String sql = "SELECT department_id FROM departments WHERE department_name = ? LIMIT 1";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, department.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
             return false;
         }
-
-
-        return
-            "PENTADBIRAN_KORPORAT"
-                .equals(
-                    department
-                )
-            ||
-            "KEWANGAN"
-                .equals(
-                    department
-                )
-            ||
-            "PEMBANGUNAN_PERNIAGAAN_OPERASI"
-                .equals(
-                    department
-                );
     }
 
 
@@ -1501,6 +1497,8 @@ public class RegisterServlet extends HttpServlet {
         loadHods(
             request
         );
+
+        loadDepartments(request);
 
 
         request

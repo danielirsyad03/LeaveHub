@@ -1033,11 +1033,19 @@ public class LeaveServlet extends HttpServlet {
                 }
             }
             Integer hodId =
-                findHodId(
+                findLeaveApproverId(
                     con,
                     userId
                 );
-            Integer backupHodId = findBackupHodId(con, userId);
+            Integer backupHodId = findBackupLeaveApproverId(con, userId);
+            Integer unitHeadSupportId = findUnitHeadSupportId(con, userId);
+            String initialStatus = unitHeadSupportId == null ? "PENDING_ADMIN" : "PENDING_HEAD";
+            try (PreparedStatement ps = con.prepareStatement(
+                    "UPDATE leave_applications SET status = ? WHERE id = ?")) {
+                ps.setString(1, initialStatus);
+                ps.setInt(2, leaveId);
+                ps.executeUpdate();
+            }
             if (hodId == null || hodId == userId
                     || (backupHodId != null && (hodId.equals(backupHodId) || backupHodId == userId))) {
                 con.rollback();
@@ -1047,8 +1055,6 @@ public class LeaveServlet extends HttpServlet {
             for (Integer assignedApproverId : new Integer[]{hodId, backupHodId}) {
                 if (assignedApproverId == null) continue;
                 int approverId = assignedApproverId;
-                String approvalLevel = "MANAGEMENT".equals(findUserRole(con, approverId))
-                    ? "MANAGEMENT" : "HEAD_OF_UNIT";
                 String approverSql = """
                     INSERT INTO leave_approvals
                     (
@@ -1080,7 +1086,20 @@ public class LeaveServlet extends HttpServlet {
                         leaveId
                     );
                     ps.setInt(2, approverId);
-                    ps.setString(3, approvalLevel);
+                    // This record represents the assigned Pegawai Semakan Cuti,
+                    // regardless of the account's general system role.
+                    ps.setString(3, "HEAD_OF_UNIT");
+                    ps.executeUpdate();
+                }
+            }
+            if (unitHeadSupportId != null) {
+                try (PreparedStatement ps = con.prepareStatement("""
+                        INSERT INTO leave_approvals
+                            (leave_id, approver_id, approval_level, decision, remarks, decision_date)
+                        VALUES (?, ?, 'ADMINISTRATION', 'PENDING', NULL, NULL)
+                        """)) {
+                    ps.setInt(1, leaveId);
+                    ps.setInt(2, unitHeadSupportId);
                     ps.executeUpdate();
                 }
             }
@@ -1130,6 +1149,18 @@ public class LeaveServlet extends HttpServlet {
                     "Permohonan Cuti Baharu (Sandaran)",
                     applicantName + " telah menghantar permohonan " + leaveTypeName
                         + ". Anda ialah pegawai semakan sandaran dan boleh meluluskan jika pegawai utama tidak tersedia.",
+                    "LEAVE",
+                    leaveId
+                );
+            }
+            if (unitHeadSupportId != null) {
+                NotificationUtil.create(
+                    con,
+                    unitHeadSupportId,
+                    "LEAVE_HOD_REVIEW",
+                    "Permohonan Cuti Memerlukan Sokongan Ketua Unit",
+                    applicantName + " telah menghantar permohonan " + leaveTypeName
+                        + " dan memerlukan sokongan Ketua Unit sebelum semakan Pegawai Semakan Cuti.",
                     "LEAVE",
                     leaveId
                 );
@@ -1440,12 +1471,12 @@ public class LeaveServlet extends HttpServlet {
     // =========================================================
     // FIND HOD
     // =========================================================
-    private Integer findHodId(
+    private Integer findLeaveApproverId(
             Connection con,
             int userId)
             throws SQLException {
         String sql = """
-            SELECT hod_id
+            SELECT leave_approver_id
             FROM users
             WHERE id = ?
             LIMIT 1
@@ -1467,7 +1498,7 @@ public class LeaveServlet extends HttpServlet {
                 if (rs.next()) {
                     int hodId =
                         rs.getInt(
-                            "hod_id"
+                            "leave_approver_id"
                         );
                     if (!rs.wasNull()) {
                         return hodId;
@@ -1478,18 +1509,30 @@ public class LeaveServlet extends HttpServlet {
         return null;
     }
 
-    private Integer findBackupHodId(Connection con, int userId) throws SQLException {
-        String sql = "SELECT backup_hod_id FROM users WHERE id = ? LIMIT 1";
+    private Integer findBackupLeaveApproverId(Connection con, int userId) throws SQLException {
+        String sql = "SELECT backup_leave_approver_id FROM users WHERE id = ? LIMIT 1";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    int id = rs.getInt("backup_hod_id");
+                    int id = rs.getInt("backup_leave_approver_id");
                     if (!rs.wasNull()) return id;
                 }
             }
         }
         return null;
+    }
+
+    private Integer findUnitHeadSupportId(Connection con, int userId) throws SQLException {
+        String sql = "SELECT hod_id FROM users WHERE id = ? LIMIT 1";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return null;
+                int id = rs.getInt("hod_id");
+                return rs.wasNull() ? null : id;
+            }
+        }
     }
 
     private String findUserRole(Connection con, int userId) throws SQLException {

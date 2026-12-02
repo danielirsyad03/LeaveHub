@@ -147,12 +147,16 @@ public class LoginServlet extends HttpServlet {
                 medical_leave,
 
                 force_password_change
+                ,can_be_unit_head
+                ,can_be_leave_approver
 
             FROM users
 
             WHERE LOWER(TRIM(email)) = ?
 
               AND password = ?
+
+              AND is_active = 1
 
             LIMIT 1
 
@@ -286,6 +290,9 @@ public class LoginServlet extends HttpServlet {
                             "force_password_change"
                         );
 
+                boolean canBeUnitHead = rs.getBoolean("can_be_unit_head");
+                boolean canBeLeaveApprover = rs.getBoolean("can_be_leave_approver");
+
 
                 // =============================================
                 // INVALIDATE OLD SESSION
@@ -337,8 +344,11 @@ public class LoginServlet extends HttpServlet {
 
                 newSession.setAttribute(
                     "userRole",
-                    userRole
+                    "HOD".equals(userRole) ? "STAFF" : userRole
                 );
+
+                newSession.setAttribute("canBeUnitHead", canBeUnitHead);
+                newSession.setAttribute("canBeLeaveApprover", canBeLeaveApprover);
 
 
                 newSession.setAttribute(

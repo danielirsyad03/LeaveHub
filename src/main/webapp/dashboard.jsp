@@ -192,6 +192,11 @@
     String department =
             departmentLabel(request.getAttribute("department"));
 
+    Object appointmentDateValue = request.getAttribute("appointmentDate");
+    String appointmentDate = appointmentDateValue instanceof java.util.Date
+            ? new java.text.SimpleDateFormat("dd/MM/yyyy").format(appointmentDateValue)
+            : "Belum ditetapkan";
+
     boolean isStaff = "STAFF".equals(dashboardRole);
     boolean isHOD = "HOD".equals(dashboardRole);
     boolean isHR = "HR".equals(dashboardRole);
@@ -2180,6 +2185,9 @@ main.main-content.dashboard-main {
                         <span>
                             <%= esc(department) %>
                         </span>
+
+                        <span class="dot">•</span>
+                        <span>Tarikh Lantikan: <%= esc(appointmentDate) %></span>
 
                     </div>
 

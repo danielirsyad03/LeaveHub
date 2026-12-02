@@ -237,8 +237,10 @@ public class ApprovalServlet extends HttpServlet {
 
 
         boolean isHOD =
+            "HOD".equals(currentRole) || Boolean.TRUE.equals(session.getAttribute("canBeUnitHead"));
 
-            "HOD".equals(currentRole);
+        boolean isLeaveApprover =
+            "HOD".equals(currentRole) || Boolean.TRUE.equals(session.getAttribute("canBeLeaveApprover"));
 
 
 
@@ -257,6 +259,10 @@ public class ApprovalServlet extends HttpServlet {
         if (
 
             !isHOD
+
+            &&
+
+            !isLeaveApprover
 
             &&
 
@@ -374,7 +380,8 @@ public class ApprovalServlet extends HttpServlet {
 
 
 
-        if (isHOD && !("APPROVE".equals(action) || "REJECT".equals(action))) {
+        if (("APPROVE".equals(action) || "REJECT".equals(action))
+                && !isLeaveApprover) {
 
 
 
@@ -394,6 +401,11 @@ public class ApprovalServlet extends HttpServlet {
 
         }
 
+        if (("SUPPORT".equals(action) || "NOT_SUPPORT".equals(action)) && !isHOD) {
+            redirectError(request, response, "unauthorized");
+            return;
+        }
+
 
 
 
@@ -411,6 +423,10 @@ public class ApprovalServlet extends HttpServlet {
                 ||
 
                 "REJECT".equals(action)
+
+                ||
+
+                (isHOD && ("SUPPORT".equals(action) || "NOT_SUPPORT".equals(action)))
 
             )
 
@@ -546,8 +562,9 @@ public class ApprovalServlet extends HttpServlet {
 
 
 
-                    u.hod_id,
-                    u.backup_hod_id
+                    u.leave_approver_id,
+                    u.backup_leave_approver_id,
+                    u.hod_id
 
 
 
@@ -613,6 +630,7 @@ public class ApprovalServlet extends HttpServlet {
 
             Integer assignedHodId;
             Integer assignedBackupHodId;
+            Integer assignedUnitHeadSupportId;
 
 
 
@@ -806,7 +824,7 @@ public class ApprovalServlet extends HttpServlet {
 
                         rs.getInt(
 
-                            "hod_id"
+                            "leave_approver_id"
 
                         );
 
@@ -822,8 +840,10 @@ public class ApprovalServlet extends HttpServlet {
 
                             : hodValue;
 
-                    int backupHodValue = rs.getInt("backup_hod_id");
+                    int backupHodValue = rs.getInt("backup_leave_approver_id");
                     assignedBackupHodId = rs.wasNull() ? null : backupHodValue;
+                    int unitHeadValue = rs.getInt("hod_id");
+                    assignedUnitHeadSupportId = rs.wasNull() ? null : unitHeadValue;
 
                 }
 
@@ -833,12 +853,18 @@ public class ApprovalServlet extends HttpServlet {
 
 
 
-            if (!currentUserId.equals(assignedHodId)
-                    && !currentUserId.equals(assignedBackupHodId)) {
+            boolean isSupportAction = "SUPPORT".equals(action) || "NOT_SUPPORT".equals(action);
+            boolean assignedAsLeaveReviewer = currentUserId.equals(assignedHodId)
+                    || currentUserId.equals(assignedBackupHodId);
+            boolean assignedAsUnitHead = currentUserId.equals(assignedUnitHeadSupportId);
+            if ((isSupportAction && !assignedAsUnitHead)
+                    || (!isSupportAction && !assignedAsLeaveReviewer)) {
                 con.rollback();
                 response.sendError(
                     HttpServletResponse.SC_FORBIDDEN,
-                    "Permohonan ini hanya boleh diputuskan oleh pegawai semakan utama atau sandaran yang ditetapkan."
+                    isSupportAction
+                        ? "Permohonan ini hanya boleh disokong oleh Ketua Unit yang ditetapkan."
+                        : "Permohonan ini hanya boleh diputuskan oleh pegawai semakan utama atau sandaran yang ditetapkan."
                 );
                 return;
             }
@@ -979,8 +1005,7 @@ public class ApprovalServlet extends HttpServlet {
 
              if (
 
-                 !currentUserId.equals(assignedHodId)
-                 && !currentUserId.equals(assignedBackupHodId)
+                 !currentUserId.equals(assignedUnitHeadSupportId)
 
              ) {
 
@@ -1024,7 +1049,7 @@ public class ApprovalServlet extends HttpServlet {
 
                      applicationId,
 
-                     "HEAD_OF_UNIT"
+                     "ADMINISTRATION"
 
                  )
 
@@ -1076,13 +1101,15 @@ public class ApprovalServlet extends HttpServlet {
 
                      currentUserId,
 
-                     "HEAD_OF_UNIT",
+                     "ADMINISTRATION",
 
                      "SUPPORTED",
 
                      remarks
 
                  );
+
+                 updateApplicationStatus(con, applicationId, "PENDING_ADMIN");
 
 
 
@@ -1114,13 +1141,11 @@ public class ApprovalServlet extends HttpServlet {
 
 
 
-                 NotificationUtil.createForRole(
+                 NotificationUtil.create(
 
                      con,
 
-                     "MANAGEMENT",
-
-                     currentUserId,
+                     assignedHodId,
 
                      "LEAVE_HOD_SUPPORTED",
 
@@ -1166,7 +1191,7 @@ public class ApprovalServlet extends HttpServlet {
 
                          + " anda telah disokong oleh Ketua Unit "
 
-                         + "dan sedang menunggu keputusan Pengurusan.",
+                         + "dan sedang menunggu semakan Pegawai Semakan Cuti.",
 
                      "LEAVE",
 
@@ -1242,7 +1267,7 @@ public class ApprovalServlet extends HttpServlet {
 
                      request.getContextPath()
 
-                     + "/admin?success=supported"
+                     + "/admin?view=support&success=supported"
 
                  );
 
@@ -1276,13 +1301,15 @@ public class ApprovalServlet extends HttpServlet {
 
                      currentUserId,
 
-                     "HEAD_OF_UNIT",
+                     "ADMINISTRATION",
 
                      "NOT_SUPPORTED",
 
                      remarks
 
                  );
+
+                 updateApplicationStatus(con, applicationId, "PENDING_ADMIN");
 
 
 
@@ -1314,13 +1341,11 @@ public class ApprovalServlet extends HttpServlet {
 
 
 
-                 NotificationUtil.createForRole(
+                 NotificationUtil.create(
 
                      con,
 
-                     "MANAGEMENT",
-
-                     currentUserId,
+                     assignedHodId,
 
                      "LEAVE_HOD_NOT_SUPPORTED",
 
@@ -1370,7 +1395,7 @@ public class ApprovalServlet extends HttpServlet {
 
                      + " anda tidak disokong oleh Ketua Unit."
 
-                     + " Permohonan masih menunggu keputusan Pengurusan.";
+                     + " Permohonan masih menunggu semakan Pegawai Semakan Cuti.";
 
 
 
@@ -1488,7 +1513,7 @@ public class ApprovalServlet extends HttpServlet {
 
                      request.getContextPath()
 
-                     + "/admin?success=notSupported"
+                     + "/admin?view=support&success=not-supported"
 
                  );
 
@@ -1512,7 +1537,7 @@ public class ApprovalServlet extends HttpServlet {
 
 
 
-            if (isManagement || isHOD) {
+            if (isManagement || isLeaveApprover) {
 
 
 
@@ -1535,6 +1560,12 @@ public class ApprovalServlet extends HttpServlet {
                     )
 
                 ) {
+
+                    markUnitHeadSupportNotApplicableIfPending(
+                        con,
+                        applicationId,
+                        assignedUnitHeadSupportId
+                    );
 
 
 
@@ -1744,7 +1775,7 @@ public class ApprovalServlet extends HttpServlet {
 
                         currentUserId,
 
-                        isHOD ? "HEAD_OF_UNIT" : "MANAGEMENT",
+                        "HEAD_OF_UNIT",
 
                         "APPROVED",
 
@@ -1823,7 +1854,7 @@ public class ApprovalServlet extends HttpServlet {
                         + leaveTypeName
 
                         + " anda telah diluluskan oleh "
-                        + (isHOD ? "Pegawai Semakan Cuti" : "Pengurusan") + ".",
+                        + "Pegawai Semakan Cuti.",
 
                         "LEAVE",
 
@@ -1849,7 +1880,7 @@ public class ApprovalServlet extends HttpServlet {
 
                         request,
 
-                        isHOD ? "APPROVE_LEAVE" : "MANAGEMENT_APPROVE_LEAVE",
+                        "APPROVE_LEAVE",
 
                         "Meluluskan permohonan cuti "
 
@@ -1885,7 +1916,7 @@ public class ApprovalServlet extends HttpServlet {
 
                         request.getContextPath()
 
-                        + "/admin?success=approved"
+                        + "/admin?view=approver&success=approved"
 
                     );
 
@@ -1912,6 +1943,12 @@ public class ApprovalServlet extends HttpServlet {
                     "REJECT".equals(action)
 
                 ) {
+
+                    markUnitHeadSupportNotApplicableIfPending(
+                        con,
+                        applicationId,
+                        assignedUnitHeadSupportId
+                    );
 
 
 
@@ -1941,7 +1978,7 @@ public class ApprovalServlet extends HttpServlet {
 
                         currentUserId,
 
-                        isHOD ? "HEAD_OF_UNIT" : "MANAGEMENT",
+                        "HEAD_OF_UNIT",
 
                         "REJECTED",
 
@@ -1996,7 +2033,7 @@ public class ApprovalServlet extends HttpServlet {
                         + leaveTypeName
 
                         + " anda tidak diluluskan oleh "
-                        + (isHOD ? "Pegawai Semakan Cuti." : "Pengurusan.");
+                        + "Pegawai Semakan Cuti.";
 
 
 
@@ -2068,7 +2105,7 @@ public class ApprovalServlet extends HttpServlet {
 
                         request,
 
-                        isHOD ? "REJECT_LEAVE" : "MANAGEMENT_REJECT_LEAVE",
+                        "REJECT_LEAVE",
 
                         "Menolak permohonan cuti "
 
@@ -2094,7 +2131,7 @@ public class ApprovalServlet extends HttpServlet {
 
                         request.getContextPath()
 
-                        + "/admin?success=rejected"
+                        + "/admin?view=approver&success=rejected"
 
                     );
 
@@ -4132,6 +4169,49 @@ public class ApprovalServlet extends HttpServlet {
 
 
 
+    private void markUnitHeadSupportNotApplicableIfPending(
+            Connection con,
+            int applicationId,
+            Integer unitHeadId) throws SQLException {
+
+        if (unitHeadId == null) {
+            return;
+        }
+
+        String currentDecision = null;
+        try (PreparedStatement ps = con.prepareStatement("""
+                SELECT decision
+                FROM leave_approvals
+                WHERE leave_id = ?
+                  AND approval_level = 'ADMINISTRATION'
+                ORDER BY approval_id DESC
+                LIMIT 1
+                FOR UPDATE
+                """)) {
+            ps.setInt(1, applicationId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    currentDecision = rs.getString("decision");
+                }
+            }
+        }
+
+        if (currentDecision == null
+                || currentDecision.isBlank()
+                || "PENDING".equalsIgnoreCase(currentDecision)
+                || "CANCELLED".equalsIgnoreCase(currentDecision)) {
+            saveApproval(
+                con,
+                applicationId,
+                unitHeadId,
+                "ADMINISTRATION",
+                "NOT_APPLICABLE",
+                "Tidak berkenaan — permohonan telah diputuskan sebelum sokongan Ketua Unit diperlukan."
+            );
+        }
+    }
+
+
     // =========================================================
 
     // SAVE APPROVAL
@@ -4513,6 +4593,22 @@ public class ApprovalServlet extends HttpServlet {
     // =========================================================
 
 
+
+    private void updateApplicationStatus(
+            Connection con,
+            int applicationId,
+            String status) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement("""
+                UPDATE leave_applications
+                SET status = ?
+                WHERE id = ?
+                  AND status IN ('PENDING', 'PENDING_HEAD', 'PENDING_ADMIN', 'PENDING_MANAGEMENT')
+                """)) {
+            ps.setString(1, status);
+            ps.setInt(2, applicationId);
+            ps.executeUpdate();
+        }
+    }
 
     private void updateFinalApplication(
 
@@ -5006,14 +5102,14 @@ public class ApprovalServlet extends HttpServlet {
 
 
 
+        String action = trim(request.getParameter("action"));
+        String view = "SUPPORT".equals(action) || "NOT_SUPPORT".equals(action)
+            ? "support"
+            : "approver";
         response.sendRedirect(
-
             request.getContextPath()
-
-            + "/admin?error="
-
-            + error
-
+                + "/admin?view=" + view
+                + "&error=" + error
         );
 
     }

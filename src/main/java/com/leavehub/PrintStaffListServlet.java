@@ -59,28 +59,6 @@ public class PrintStaffListServlet extends HttpServlet {
         }
 
 
-        int userId;
-
-
-        try {
-
-            userId =
-                    Integer.parseInt(
-                        session
-                            .getAttribute("userId")
-                            .toString()
-                    );
-
-        } catch (Exception e) {
-
-            response.sendRedirect(
-                request.getContextPath() + "/"
-            );
-
-            return;
-        }
-
-
         String role =
                 session.getAttribute("userRole") == null
                     ? ""
@@ -109,19 +87,11 @@ public class PrintStaffListServlet extends HttpServlet {
                 "HR".equals(role);
 
 
-        boolean isHOD =
-                "HOD".equals(role);
-
-
         // =====================================================
-        // HR / HOD ONLY
+        // HR ONLY
         // =====================================================
 
-        if (
-            !isHR
-            &&
-            !isHOD
-        ) {
+        if (!isHR) {
 
             response.sendError(
                 HttpServletResponse.SC_FORBIDDEN,
@@ -136,84 +106,49 @@ public class PrintStaffListServlet extends HttpServlet {
         // LOAD STAFF
         // =====================================================
 
-        List<Map<String, Object>> staff =
-                new ArrayList<>();
+        List<Map<String, Object>> staff = new ArrayList<>();
+        String departmentFilter = request.getParameter("department");
+        String roleFilter = request.getParameter("role");
+        String activeFilter = request.getParameter("active");
+        String sort = request.getParameter("sort");
+        if (departmentFilter == null) departmentFilter = "";
+        if (roleFilter == null) roleFilter = "";
+        if (activeFilter == null || !("".equals(activeFilter) || "0".equals(activeFilter) || "1".equals(activeFilter))) activeFilter = "1";
+        if (!List.of("", "STAFF", "MANAGEMENT", "HR").contains(roleFilter)) roleFilter = "";
 
-
-        String sql;
-
-
-        if (isHR) {
-
-            sql =
-                """
-
-                SELECT
-                    u.name,
-                    u.position,
-                    u.email,
-                    u.role,
-                    u.department,
-                    h.name AS hod_name
-
-                FROM users u
-
-                LEFT JOIN users h
-                    ON u.hod_id = h.id
-
-                ORDER BY
-
-                    CASE u.role
-
-                        WHEN 'HR'
-                            THEN 1
-
-                        WHEN 'MANAGEMENT'
-                            THEN 2
-
-                        WHEN 'HOD'
-                            THEN 3
-
-                        WHEN 'STAFF'
-                            THEN 4
-
-                        ELSE 5
-
-                    END,
-
-                    u.name ASC
-
-                """;
-
-        } else {
-
-            sql =
-                """
-
-                SELECT
-                    u.name,
-                    u.position,
-                    u.email,
-                    u.role,
-                    u.department,
-                    h.name AS hod_name
-
-                FROM users u
-
-                LEFT JOIN users h
-                    ON u.hod_id = h.id
-
-                WHERE
-                    u.role = 'STAFF'
-
-                    AND
-                    u.hod_id = ?
-
-                ORDER BY
-                    u.name ASC
-
-                """;
+        String orderBy;
+        switch (sort == null ? "name" : sort) {
+            case "department": orderBy = "u.department ASC, u.name ASC"; break;
+            case "role": orderBy = "FIELD(u.role, 'HR','MANAGEMENT','STAFF'), u.name ASC"; break;
+            case "appointment": orderBy = "u.appointment_date IS NULL, u.appointment_date ASC, u.name ASC"; break;
+            default: sort = "name"; orderBy = "u.name ASC";
         }
+
+        StringBuilder sql = new StringBuilder("""
+                SELECT u.id, u.name, u.position, u.email, u.role, u.department, u.is_active,
+                       u.appointment_date, h.name AS hod_name,
+                       la.name AS leave_approver_name,
+                       ba.name AS backup_leave_approver_name
+                FROM users u
+                LEFT JOIN users h ON u.hod_id = h.id
+                LEFT JOIN users la ON u.leave_approver_id = la.id
+                LEFT JOIN users ba ON u.backup_leave_approver_id = ba.id
+                WHERE 1=1
+                """);
+        List<Object> queryParams = new ArrayList<>();
+        if (!departmentFilter.isBlank()) {
+            sql.append(" AND u.department = ?");
+            queryParams.add(departmentFilter.trim());
+        }
+        if (!roleFilter.isBlank()) {
+            sql.append(" AND u.role = ?");
+            queryParams.add(roleFilter);
+        }
+        if (!activeFilter.isBlank()) {
+            sql.append(" AND u.is_active = ?");
+            queryParams.add(Integer.parseInt(activeFilter));
+        }
+        sql.append(" ORDER BY ").append(orderBy);
 
 
         try (
@@ -221,16 +156,12 @@ public class PrintStaffListServlet extends HttpServlet {
                     DBConnection.getConnection();
 
             PreparedStatement ps =
-                    con.prepareStatement(sql)
+                    con.prepareStatement(sql.toString())
         ) {
 
 
-            if (isHOD) {
-
-                ps.setInt(
-                    1,
-                    userId
-                );
+            for (int i = 0; i < queryParams.size(); i++) {
+                ps.setObject(i + 1, queryParams.get(i));
             }
 
 
@@ -275,11 +206,16 @@ public class PrintStaffListServlet extends HttpServlet {
                         rs.getString("department")
                     );
 
+                    row.put("appointmentDate", rs.getDate("appointment_date"));
+
 
                     row.put(
                         "hodName",
                         rs.getString("hod_name")
                     );
+
+                    row.put("leaveApproverName", rs.getString("leave_approver_name"));
+                    row.put("backupLeaveApproverName", rs.getString("backup_leave_approver_name"));
 
 
                     staff.add(row);
@@ -300,31 +236,7 @@ public class PrintStaffListServlet extends HttpServlet {
         // AUDIT TRAIL
         // =====================================================
 
-        String auditDescription;
-
-
-        if (isHOD) {
-
-            auditDescription =
-                    "Mencetak senarai staf di bawah seliaan"
-                    +
-                    " ("
-                    +
-                    staff.size()
-                    +
-                    " rekod)";
-
-        } else {
-
-            auditDescription =
-                    "Mencetak senarai staf"
-                    +
-                    " ("
-                    +
-                    staff.size()
-                    +
-                    " rekod)";
-        }
+        String auditDescription = "Mencetak senarai staf (" + staff.size() + " rekod)";
 
 
         try {
@@ -369,28 +281,16 @@ public class PrintStaffListServlet extends HttpServlet {
                     );
 
 
-        String title =
-                isHR
-                    ? "Senarai Staf"
-                    : "Senarai Staf Di Bawah Seliaan";
+        String title = "Senarai Staf";
 
 
-        String subtitle =
-                isHR
-                    ? "Rekod pengguna PKB Staff Management System"
-                    : "Rekod staf di bawah seliaan Ketua Unit";
+        String subtitle = "Rekod pengguna PKB Staff Management System";
 
 
-        String roleDisplay =
-                isHR
-                    ? "Pentadbir Sistem"
-                    : "Ketua Unit";
+        String roleDisplay = "Pentadbir Sistem";
 
 
-        String backUrl =
-                isHR
-                    ? request.getContextPath() + "/staff"
-                    : request.getContextPath() + "/hod-staff";
+        String backUrl = request.getContextPath() + "/staff";
 
 
         // =====================================================
@@ -809,7 +709,7 @@ public class PrintStaffListServlet extends HttpServlet {
 
                     th {
                         padding:
-                            10px 9px;
+                            6px 5px;
 
                         background: #8d1f2d;
 
@@ -818,7 +718,7 @@ public class PrintStaffListServlet extends HttpServlet {
 
                         color: #ffffff;
 
-                        font-size: 11px;
+                        font-size: 9px;
 
                         font-weight: 700;
 
@@ -832,14 +732,14 @@ public class PrintStaffListServlet extends HttpServlet {
 
                     td {
                         padding:
-                            10px 9px;
+                            6px 5px;
 
                         border:
                             1px solid #dfe2e7;
 
                         color: #424c5d;
 
-                        font-size: 11px;
+                        font-size: 9px;
 
                         line-height: 1.45;
 
@@ -870,31 +770,6 @@ public class PrintStaffListServlet extends HttpServlet {
 
                     .name-cell {
                         color: #172033;
-
-                        font-weight: 600;
-                    }
-
-
-                    .role-badge {
-                        display: inline-flex;
-
-                        align-items: center;
-
-                        justify-content: center;
-
-                        padding:
-                            4px 8px;
-
-                        background: #f4f5f7;
-
-                        border:
-                            1px solid #e1e4e8;
-
-                        border-radius: 20px;
-
-                        color: #4e596a;
-
-                        font-size: 10px;
 
                         font-weight: 600;
                     }
@@ -1365,7 +1240,7 @@ public class PrintStaffListServlet extends HttpServlet {
 
                         th {
                             padding:
-                                10px 9px !important;
+                                6px 5px !important;
 
                             background:
                                 #8d1f2d !important;
@@ -1377,7 +1252,7 @@ public class PrintStaffListServlet extends HttpServlet {
                                 #ffffff !important;
 
                             font-size:
-                                11px !important;
+                                8px !important;
 
                             font-weight:
                                 700 !important;
@@ -1398,7 +1273,7 @@ public class PrintStaffListServlet extends HttpServlet {
 
                         td {
                             padding:
-                                10px 9px !important;
+                                6px 5px !important;
 
                             border:
                                 1px solid #dfe2e7 !important;
@@ -1407,7 +1282,7 @@ public class PrintStaffListServlet extends HttpServlet {
                                 #424c5d !important;
 
                             font-size:
-                                11px !important;
+                                8px !important;
 
                             line-height:
                                 1.45 !important;
@@ -1447,39 +1322,6 @@ public class PrintStaffListServlet extends HttpServlet {
                         .name-cell {
                             color:
                                 #172033 !important;
-
-                            font-weight:
-                                600 !important;
-                        }
-
-
-                        .role-badge {
-                            display:
-                                inline-flex !important;
-
-                            align-items:
-                                center !important;
-
-                            justify-content:
-                                center !important;
-
-                            padding:
-                                4px 8px !important;
-
-                            background:
-                                #f4f5f7 !important;
-
-                            border:
-                                1px solid #e1e4e8 !important;
-
-                            border-radius:
-                                20px !important;
-
-                            color:
-                                #4e596a !important;
-
-                            font-size:
-                                10px !important;
 
                             font-weight:
                                 600 !important;
@@ -1781,6 +1623,7 @@ public class PrintStaffListServlet extends HttpServlet {
         );
 
 
+
         out.println(
             "</div>"
         );
@@ -1801,32 +1644,44 @@ public class PrintStaffListServlet extends HttpServlet {
 
                         <tr>
 
-                            <th style="width:5%;">
+                            <th style="width:3%;">
                                 Bil.
                             </th>
 
-                            <th style="width:16%;">
+                            <th style="width:12%;">
                                 Nama
                             </th>
 
-                            <th style="width:18%;">
+                            <th style="width:10%;">
                                 Jawatan
                             </th>
 
-                            <th style="width:17%;">
-                                E-mel
-                            </th>
-
-                            <th style="width:13%;">
-                                Peranan
-                            </th>
-
-                            <th style="width:19%;">
-                                Jabatan
+                            <th style="width:8%;">
+                                Tarikh Lantikan
                             </th>
 
                             <th style="width:12%;">
-                                Ketua Unit
+                                E-mel
+                            </th>
+
+                            <th style="width:8%;">
+                                Peranan
+                            </th>
+
+                            <th style="width:12%;">
+                                Jabatan
+                            </th>
+
+                            <th style="width:10%;">
+                                Sokongan Ketua Unit
+                            </th>
+
+                            <th style="width:13%;">
+                                Pegawai Semakan Cuti (Utama)
+                            </th>
+
+                            <th style="width:12%;">
+                                Pegawai Sandaran
                             </th>
 
                         </tr>
@@ -1890,6 +1745,8 @@ public class PrintStaffListServlet extends HttpServlet {
                 "</td>"
             );
 
+            out.println("<td>" + escape(formatDate(row.get("appointmentDate"))) + "</td>");
+
 
             // EMAIL
             out.println(
@@ -1925,7 +1782,7 @@ public class PrintStaffListServlet extends HttpServlet {
 
             // DEPARTMENT
             out.println(
-                "<td>"
+                "<td class=\"department-cell\">"
                 +
                 escape(
                     departmentName(
@@ -1937,7 +1794,7 @@ public class PrintStaffListServlet extends HttpServlet {
             );
 
 
-            // HOD
+            // UNIT HEAD SUPPORT
             out.println(
                 "<td>"
                 +
@@ -1949,6 +1806,9 @@ public class PrintStaffListServlet extends HttpServlet {
                 +
                 "</td>"
             );
+
+            out.println("<td>" + escape(displayOrDash(row.get("leaveApproverName"))) + "</td>");
+            out.println("<td>" + escape(displayOrDash(row.get("backupLeaveApproverName"))) + "</td>");
 
 
             out.println(
@@ -1969,7 +1829,7 @@ public class PrintStaffListServlet extends HttpServlet {
                 <tr>
 
                     <td
-                        colspan="7"
+                        colspan="10"
                         class="empty-state"
                     >
                         Tiada rekod staf.
@@ -2068,7 +1928,7 @@ public class PrintStaffListServlet extends HttpServlet {
                 return "Staf";
 
             case "HOD":
-                return "Ketua Unit";
+                return "Staf";
 
             case "HR":
                 return "Pentadbir Sistem";
@@ -2167,6 +2027,14 @@ public class PrintStaffListServlet extends HttpServlet {
             "</span>"
             +
             "</div>";
+    }
+
+    private String formatDate(Object value) {
+        if (value == null) return "-";
+        if (value instanceof java.util.Date) {
+            return new java.text.SimpleDateFormat("dd/MM/yyyy").format((java.util.Date) value);
+        }
+        return value.toString();
     }
 
 

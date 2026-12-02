@@ -192,10 +192,14 @@
                 return "Dibatalkan";
 
             case "PENDING":
-            case "PENDING_HEAD":
                 return "Menunggu Pegawai Semakan Cuti";
 
+            case "PENDING_HEAD":
+                return "Menunggu Sokongan Ketua Unit";
+
             case "PENDING_ADMIN":
+                return "Menunggu Pegawai Semakan Cuti";
+
             case "PENDING_MANAGEMENT":
                 return "Menunggu Pengurusan";
 
@@ -328,11 +332,12 @@
     boolean isHR =
         "HR".equals(role);
 
-    boolean isHOD =
-        "HOD".equals(role);
+    boolean isUnitHead = Boolean.TRUE.equals(session.getAttribute("canBeUnitHead"));
+    boolean isLeaveApprover = Boolean.TRUE.equals(session.getAttribute("canBeLeaveApprover"));
+    boolean isHOD = "HOD".equals(role) || isUnitHead || isLeaveApprover;
 
     boolean isManagement =
-        "MANAGEMENT".equals(role);
+        "MANAGEMENT".equals(role) && isLeaveApprover;
 
 
     if (
@@ -353,6 +358,10 @@
        PAGE INFORMATION
        ========================================================= */
 
+    String approvalView = request.getParameter("view");
+    boolean isSupportView = "support".equals(approvalView);
+    boolean isApproverView = "approver".equals(approvalView);
+
     String pageTitle =
         adminText(
             request.getAttribute("pageTitle"),
@@ -364,6 +373,8 @@
                         : "Rekod Permohonan Cuti"
                 )
         );
+    if ("support".equals(approvalView) && isUnitHead) pageTitle = "Sokongan Ketua Unit";
+    if ("approver".equals(approvalView) && isLeaveApprover) pageTitle = "Kelulusan Permohonan Cuti";
 
 
     String pageDescription =
@@ -377,6 +388,11 @@
                         : "Lihat rekod dan status permohonan cuti staf"
                 )
         );
+    if (isSupportView && isUnitHead) {
+        pageDescription = "Semak dan beri sokongan Ketua Unit bagi permohonan staf di bawah seliaan anda.";
+    } else if (isApproverView && isLeaveApprover) {
+        pageDescription = "Semak dan buat keputusan bagi permohonan yang ditugaskan kepada anda sebagai Pegawai Semakan Cuti.";
+    }
 
 
     @SuppressWarnings("unchecked")
@@ -443,6 +459,13 @@
                 "completedHodApplications"
             )
         );
+
+    int approverTotalApplications = adminNum(request.getAttribute("approverTotalApplications"));
+    int approverPendingSupport = adminNum(request.getAttribute("approverPendingSupport"));
+    int approverPendingReview = adminNum(request.getAttribute("approverPendingReview"));
+    int approverApprovedApplications = adminNum(request.getAttribute("approverApprovedApplications"));
+    int approverRejectedApplications = adminNum(request.getAttribute("approverRejectedApplications"));
+    int approverCancelledApplications = adminNum(request.getAttribute("approverCancelledApplications"));
 
 
     int completedApplications =
@@ -933,6 +956,11 @@
 }
 
 .status-pill.cancelled {
+    background: #f0f2f5;
+    color: #697386;
+}
+
+.status-pill.not-applicable {
     background: #f0f2f5;
     color: #697386;
 }
@@ -1583,7 +1611,9 @@
     font-size: 10px !important;
     line-height: 1.2 !important;
     font-weight: 700 !important;
-    white-space: nowrap !important;
+    max-width: 170px !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
 }
 
 .approval-page .application-row .status-pill.approved,
@@ -2138,7 +2168,7 @@
             // =============================================
             case "approved":
                 successMessage =
-                    "Permohonan cuti telah berjaya diluluskan oleh Pengurusan.";
+                    "Permohonan cuti telah berjaya diluluskan oleh Pegawai Semakan Cuti.";
                 break;
 
 
@@ -2147,7 +2177,7 @@
             // =============================================
             case "rejected":
                 successMessage =
-                    "Permohonan cuti telah ditetapkan sebagai Tidak Diluluskan oleh Pengurusan.";
+                    "Permohonan cuti telah ditetapkan sebagai Tidak Diluluskan oleh Pegawai Semakan Cuti.";
                 break;
 
 
@@ -2230,7 +2260,17 @@
                             Klik permohonan untuk melihat semua maklumat berkaitan permohonan cuti.
                         </p>
 
-                    <% } else if (isHOD) { %>
+                    <% } else if (isSupportView && isUnitHead) { %>
+
+                        <strong>
+                            Sokongan Ketua Unit
+                        </strong>
+
+                        <p>
+                            Semak permohonan staf di bawah seliaan anda dan rekodkan sokongan untuk Pegawai Semakan Cuti.
+                        </p>
+
+                    <% } else if (isApproverView && isLeaveApprover) { %>
 
                         <strong>
                             Pegawai Semakan Cuti
@@ -2278,7 +2318,7 @@
                     </span>
 
                     <strong>
-                        <%= totalApplications %>
+                        <%= isApproverView ? approverTotalApplications : totalApplications %>
                     </strong>
 
                     <small>
@@ -2288,7 +2328,39 @@
                 </button>
 
 
-                <% if (isHOD) { %>
+                <% if (isApproverView) { %>
+
+                    <button type="button" class="approval-stat" data-filter="PENDING_SUPPORT" onclick="setApplicationFilter('PENDING_SUPPORT', this)">
+                        <span>Menunggu Sokongan Ketua Unit</span>
+                        <strong><%= approverPendingSupport %></strong>
+                        <small>Menunggu sokongan unit</small>
+                    </button>
+
+                    <button type="button" class="approval-stat" data-filter="PENDING_REVIEW" onclick="setApplicationFilter('PENDING_REVIEW', this)">
+                        <span>Menunggu Semakan</span>
+                        <strong><%= approverPendingReview %></strong>
+                        <small>Menunggu keputusan pegawai</small>
+                    </button>
+
+                    <button type="button" class="approval-stat" data-filter="APPROVED" onclick="setApplicationFilter('APPROVED', this)">
+                        <span>Diluluskan</span>
+                        <strong><%= approverApprovedApplications %></strong>
+                        <small>Permohonan diluluskan</small>
+                    </button>
+
+                    <button type="button" class="approval-stat" data-filter="REJECTED" onclick="setApplicationFilter('REJECTED', this)">
+                        <span>Tidak Diluluskan</span>
+                        <strong><%= approverRejectedApplications %></strong>
+                        <small>Permohonan ditolak</small>
+                    </button>
+
+                    <button type="button" class="approval-stat" data-filter="CANCELLED" onclick="setApplicationFilter('CANCELLED', this)">
+                        <span>Dibatalkan</span>
+                        <strong><%= approverCancelledApplications %></strong>
+                        <small>Permohonan dibatalkan</small>
+                    </button>
+
+                <% } else if (isHOD) { %>
 
                     <!-- MENUNGGU HOD -->
 
@@ -2308,7 +2380,7 @@
                         </strong>
 
                         <small>
-                            Perlu semakan Ketua Unit
+                            <%= isApproverView ? "Perlu tindakan Pegawai Semakan Cuti" : "Perlu semakan Ketua Unit" %>
                         </small>
 
                     </button>
@@ -2723,8 +2795,10 @@
                                 .toUpperCase();
 
 
-                            String statusLabel =
-                                adminStatusLabel(status);
+                            String statusLabel = adminText(
+                                leaveRow.get("statusLabel"),
+                                adminStatusLabel(status)
+                            );
 
 
                             String statusClass =
@@ -2766,14 +2840,10 @@
                              * Management information
                              */
 
-                            String managementRemarks =
-                                adminText(
-                                		leaveRow.get("managementRemarks"),
-                                    adminText(
-                                    		leaveRow.get("adminRemarks"),
-                                        "Tiada catatan."
-                                    )
-                                );
+                            String managementRemarks = adminText(leaveRow.get("managementRemarks"), "");
+                            if (!"APPROVED".equals(status) && !"REJECTED".equals(status)) {
+                                managementRemarks = "";
+                            }
 
 
                             String reviewedAt =
@@ -2837,6 +2907,38 @@
                                     "—"
                                 );
 
+                            boolean pendingApplication = "PENDING".equals(status)
+                                || "PENDING_HEAD".equals(status)
+                                || "PENDING_ADMIN".equals(status)
+                                || "PENDING_MANAGEMENT".equals(status);
+                            String leaveApproverName = pendingApplication
+                                ? adminText(leaveRow.get("leaveApproverName"), "—")
+                                : adminText(leaveRow.get("hodReviewerName"),
+                                    adminText(leaveRow.get("leaveApproverName"), "—"));
+                            String unitSupportDecision =
+                                adminText(leaveRow.get("unitSupportDecision"), "");
+                            String unitSupportDecisionLabel = "Belum Disemak";
+                            String unitSupportDecisionClass = "pending";
+                            if ("NOT_APPLICABLE".equalsIgnoreCase(unitSupportDecision)) {
+                                unitSupportDecisionLabel = "Tidak Berkenaan";
+                                unitSupportDecisionClass = "not-applicable";
+                            } else if ("SUPPORTED".equalsIgnoreCase(unitSupportDecision)) {
+                                unitSupportDecisionLabel = "Disokong";
+                                unitSupportDecisionClass = "supported";
+                            } else if ("NOT_SUPPORTED".equalsIgnoreCase(unitSupportDecision)) {
+                                unitSupportDecisionLabel = "Tidak Disokong";
+                                unitSupportDecisionClass = "not-supported";
+                            } else if ("—".equals(hodName)) {
+                                unitSupportDecisionLabel = "Tidak Diperlukan";
+                            }
+                            String unitSupportBy = unitSupportDecision.isBlank()
+                                || "PENDING".equalsIgnoreCase(unitSupportDecision)
+                                ? "—"
+                                : adminText(leaveRow.get("unitSupportApproverName"), hodName);
+                            String unitSupportDate = adminDate(
+                                leaveRow.get("unitSupportDecisionDate"));
+                            String unitSupportRemarks = adminText(leaveRow.get("unitSupportRemarks"), "").trim();
+
 
                             /*
                              * Leave balance
@@ -2898,6 +3000,16 @@
                                 &&
                                 !"CANCELLED".equals(status);
 
+                            boolean rowHasAssignedUnitHead = leaveRow.get("hodId") != null;
+                            boolean supportPending = unitSupportDecision.isBlank()
+                                || "PENDING".equalsIgnoreCase(unitSupportDecision);
+                            String rowPendingStage = pending
+                                && "PENDING_HEAD".equals(status)
+                                && rowHasAssignedUnitHead
+                                && supportPending
+                                    ? "SUPPORT"
+                                    : (pending ? "REVIEW" : "NONE");
+
 
                             boolean hodCompleted =
                                 hodStatus != null
@@ -2912,7 +3024,18 @@
                             String rowFilterStatus;
 
 
-                            if (isHOD) {
+                            if (isSupportView) {
+
+                                boolean supportCompleted = unitSupportDecision != null
+                                    && !unitSupportDecision.isBlank()
+                                    && !"PENDING".equalsIgnoreCase(unitSupportDecision);
+                                rowFilterStatus = supportCompleted ? "COMPLETED" : "PENDING";
+
+                            } else if (isApproverView) {
+
+                                rowFilterStatus = hodCompleted ? "COMPLETED" : "PENDING";
+
+                            } else if (isHOD) {
 
                                 rowFilterStatus =
                                     hodCompleted
@@ -2940,6 +3063,8 @@
                         data-status="<%= adminAttr(rowFilterStatus) %>"
 
                         data-final-status="<%= adminAttr(status) %>"
+
+                        data-pending-stage="<%= adminAttr(rowPendingStage) %>"
 
                         data-completed="<%= completed ? "true" : "false" %>"
 
@@ -3542,6 +3667,40 @@
 
 
                                 <!-- =================================
+                                     SOKONGAN KETUA UNIT
+                                     ================================= -->
+
+                                <section class="modal-section">
+                                    <h3 class="modal-section-title">Sokongan Ketua Unit</h3>
+                                    <div class="detail-grid">
+                                        <div class="detail-box">
+                                            <span class="detail-label">Ketua Unit Ditugaskan</span>
+                                            <span class="detail-value"><%= adminEscape(hodName) %></span>
+                                        </div>
+                                        <div class="detail-box">
+                                            <span class="detail-label">Status Sokongan</span>
+                                            <span class="detail-value">
+                                                <span class="status-pill <%= unitSupportDecisionClass %>"><%= adminEscape(unitSupportDecisionLabel) %></span>
+                                            </span>
+                                        </div>
+                                        <div class="detail-box">
+                                            <span class="detail-label">Tarikh Keputusan</span>
+                                            <span class="detail-value"><%= adminEscape(unitSupportDate) %></span>
+                                        </div>
+                                        <div class="detail-box">
+                                            <span class="detail-label">Disemak Oleh</span>
+                                            <span class="detail-value"><%= adminEscape(unitSupportBy) %></span>
+                                        </div>
+                                        <% if (!unitSupportRemarks.isBlank()) { %>
+                                        <div class="detail-box full note">
+                                            <span class="detail-label">Catatan Ketua Unit</span>
+                                            <span class="detail-value"><%= adminEscape(unitSupportRemarks) %></span>
+                                        </div>
+                                        <% } %>
+                                    </div>
+                                </section>
+
+                                <!-- =================================
                                      PEGAWAI SEMAKAN CUTI
                                      ================================= -->
 
@@ -3562,7 +3721,7 @@
                                             </span>
 
                                             <span class="detail-value">
-                                                <%= adminEscape(hodName) %>
+                                                <%= adminEscape(leaveApproverName) %>
                                             </span>
 
                                         </div>
@@ -3642,6 +3801,7 @@
                                         </div>
 
 
+                                        <% if (!hodRemarks.isBlank()) { %>
                                         <div class="detail-box full note">
 
                                             <span class="detail-label">
@@ -3653,6 +3813,7 @@
                                             </span>
 
                                         </div>
+                                        <% } %>
 
                                     </div>
 
@@ -3667,26 +3828,23 @@
                                                 leaveRow.get("canHodReview")
                                             );
 
-                                        /*
-                                         * Fallback untuk versi lama jika
-                                         * canHodReview belum dibekalkan
-                                         * oleh servlet.
-                                         */
-                                        if (!leaveRow.containsKey("canHodReview")) {
-                                            canHodReview =
-                                                isHOD
-                                                &&
-                                                !hodCompleted
-                                                &&
-                                                !"CANCELLED".equals(status)
-                                                &&
-                                                !"APPROVED".equals(status)
-                                                &&
-                                                !"REJECTED".equals(status);
-                                        }
+                                        boolean canHodSupport = adminBool(leaveRow.get("canHodSupport"));
                                     %>
 
-                                    <% if (isHOD && canHodReview) { %>
+                                    <% if (isSupportView && isUnitHead && canHodSupport) { %>
+                                        <form method="post" action="<%= request.getContextPath() %>/approval" class="decision-panel" style="margin-top:16px;">
+                                            <input type="hidden" name="id" value="<%= applicationId %>">
+                                            <strong>Sokongan Ketua Unit</strong>
+                                            <textarea name="remarks" placeholder="Catatan sokongan (pilihan)..."></textarea>
+                                            <span class="decision-help">Berikan sokongan kepada Pegawai Semakan Cuti untuk permohonan ini.</span>
+                                            <div class="modal-actions">
+                                                <button type="submit" name="action" value="NOT_SUPPORT" class="action-button not-support">Tidak Sokong</button>
+                                                <button type="submit" name="action" value="SUPPORT" class="action-button support">Sokong</button>
+                                            </div>
+                                        </form>
+                                    <% } %>
+
+                                    <% if (isApproverView && isLeaveApprover && canHodReview) { %>
 
                                         <form
                                             method="post"
@@ -3807,6 +3965,7 @@
                                         </div>
 
 
+                                        <% if (!managementRemarks.isBlank()) { %>
                                         <div class="detail-box full note">
 
                                             <span class="detail-label">
@@ -3818,6 +3977,7 @@
                                             </span>
 
                                         </div>
+                                        <% } %>
 
                                     </div>
 
@@ -3829,20 +3989,13 @@
 
                                     <%
 
-                                        boolean managementCanAct =
-                                            isManagement
-                                            &&
-                                            (
-                                                "PENDING".equals(status)
-                                                || "PENDING_HEAD".equals(status)
-                                                || "PENDING_ADMIN".equals(status)
-                                                || "PENDING_MANAGEMENT".equals(status)
-                                            );
+                                        boolean managementCanAct = isManagement
+                                            && adminBool(leaveRow.get("canManagementReview"));
 
                                     %>
 
 
-                                    <% if (managementCanAct) { %>
+                                    <% if (managementCanAct && !isSupportView && !isApproverView) { %>
 
                                         <form
                                             method="post"
@@ -4122,6 +4275,11 @@ function filterApplicationRows() {
             .trim()
             .toUpperCase();
 
+        const pendingStage =
+            (row.dataset.pendingStage || "")
+                .trim()
+                .toUpperCase();
+
 
         const rowSearch =
             (
@@ -4180,6 +4338,18 @@ function filterApplicationRows() {
                     completed
                     ||
                     rowStatus === "COMPLETED";
+
+                break;
+
+            case "PENDING_SUPPORT":
+
+                matchesFilter = pendingStage === "SUPPORT";
+
+                break;
+
+            case "PENDING_REVIEW":
+
+                matchesFilter = pendingStage === "REVIEW";
 
                 break;
 

@@ -196,9 +196,11 @@ public class AdminServlet extends HttpServlet {
 
 
 
-        boolean isHOD =
-
-            "HOD".equals(currentRole);
+        boolean isUnitHead = "HOD".equals(currentRole)
+            || Boolean.TRUE.equals(req.getSession(false).getAttribute("canBeUnitHead"));
+        boolean isLeaveApprover = "HOD".equals(currentRole)
+            || Boolean.TRUE.equals(req.getSession(false).getAttribute("canBeLeaveApprover"));
+        boolean isHOD = isUnitHead || isLeaveApprover;
 
 
 
@@ -206,7 +208,7 @@ public class AdminServlet extends HttpServlet {
 
         boolean isManagement =
 
-            "MANAGEMENT".equals(currentRole);
+            "MANAGEMENT".equals(currentRole) && isLeaveApprover;
 
 
 
@@ -238,6 +240,26 @@ public class AdminServlet extends HttpServlet {
 
             return;
 
+        }
+
+        String requestedApprovalView = req.getParameter("view");
+        if ("support".equals(requestedApprovalView) && !isUnitHead) {
+            resp.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+        if ("approver".equals(requestedApprovalView) && !isLeaveApprover) {
+            resp.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+        if (requestedApprovalView == null || requestedApprovalView.isBlank()) {
+            if (isUnitHead && !isLeaveApprover) {
+                resp.sendRedirect(req.getContextPath() + "/admin?view=support");
+                return;
+            }
+            if (isLeaveApprover) {
+                resp.sendRedirect(req.getContextPath() + "/admin?view=approver");
+                return;
+            }
         }
 
         // =====================================================
@@ -354,14 +376,19 @@ public class AdminServlet extends HttpServlet {
 
                 u.hod_id,
                 u.backup_hod_id,
+                u.leave_approver_id,
+                u.backup_leave_approver_id,
 
 
 
                 h.name AS hod_name,
+                lp.name AS leave_approver_name,
+                su.name AS unit_support_approver_name,
 
 
 
                 ha.approver_id AS hod_approver_id,
+                ha_user.name AS hod_reviewer_name,
 
                 ha.decision AS hod_decision,
 
@@ -378,6 +405,11 @@ public class AdminServlet extends HttpServlet {
                 ma.remarks AS management_remarks,
 
                 ma.decision_date AS management_decision_date,
+
+                sa.decision AS unit_support_decision,
+                sa.approver_id AS unit_support_approver_id,
+                sa.remarks AS unit_support_remarks,
+                sa.decision_date AS unit_support_decision_date,
 
 
 
@@ -409,7 +441,9 @@ public class AdminServlet extends HttpServlet {
 
                    h.id
 
+            LEFT JOIN users lp
 
+                ON u.leave_approver_id = lp.id
 
             LEFT JOIN leave_approvals ha
 
@@ -472,6 +506,23 @@ public class AdminServlet extends HttpServlet {
                           'MANAGEMENT'
 
                 )
+
+            LEFT JOIN users ha_user
+
+                ON ha.approver_id = ha_user.id
+
+            LEFT JOIN leave_approvals sa
+
+                ON sa.approval_id = (
+                    SELECT MAX(sa2.approval_id)
+                    FROM leave_approvals sa2
+                    WHERE sa2.leave_id = l.id
+                      AND sa2.approval_level = 'ADMINISTRATION'
+                )
+
+            LEFT JOIN users su
+
+                ON sa.approver_id = su.id
 
 
 
@@ -599,8 +650,9 @@ public class AdminServlet extends HttpServlet {
 
 
 
-                WHERE u.hod_id = ?
-                   OR u.backup_hod_id = ?
+                WHERE u.leave_approver_id = ?
+                   OR u.backup_leave_approver_id = ?
+                   OR u.hod_id = ?
 
 
 
@@ -674,6 +726,7 @@ public class AdminServlet extends HttpServlet {
                 );
 
                 ps.setInt(2, currentUserId);
+                ps.setInt(3, currentUserId);
 
             }
 
@@ -1385,73 +1438,21 @@ public class AdminServlet extends HttpServlet {
 
 
 
-                    int assignedHodId =
+                    int unitHeadId = rs.getInt("hod_id");
+                    boolean hasUnitHead = !rs.wasNull();
+                    row.put("hodId", hasUnitHead ? unitHeadId : null);
+                    row.put("hodName", rs.getString("hod_name"));
+                    row.put("leaveApproverName", rs.getString("leave_approver_name"));
+                    row.put("hodReviewerName", rs.getString("hod_reviewer_name"));
 
-                        rs.getInt(
+                    int assignedHodId = rs.getInt("leave_approver_id");
+                    boolean hasAssignedHod = !rs.wasNull();
+                    row.put("assignedHodId", hasAssignedHod ? assignedHodId : null);
 
-                            "hod_id"
-
-                        );
-
-
-
-
-
-                    boolean hasAssignedHod =
-
-                        !rs.wasNull();
-
-
-
-
-
-                    if (hasAssignedHod) {
-
-
-
-                        row.put(
-
-                            "hodId",
-
-                            assignedHodId
-
-                        );
-
-
-
-                    } else {
-
-
-
-                        row.put(
-
-                            "hodId",
-
-                            null
-
-                        );
-
-                    }
-
-
-
-
-
-                    row.put(
-                        "hodName",
-                        rs.getString("hod_name")
-                    );
-                    int assignedBackupHodId = rs.getInt("backup_hod_id");
+                    int assignedBackupHodId = rs.getInt("backup_leave_approver_id");
                     boolean hasAssignedBackupHod = !rs.wasNull();
                     row.put("backupHodId", hasAssignedBackupHod ? assignedBackupHodId : null);
-
-
-
-
-
-                    // =================================================
-
-                    // HOD DECISION
+// HOD DECISION
 
                     // =================================================
 
@@ -1516,6 +1517,24 @@ public class AdminServlet extends HttpServlet {
 
 
 
+
+                    String unitSupportDecision = normalize(rs.getString("unit_support_decision"));
+                    row.put("unitSupportDecision", unitSupportDecision);
+                    row.put("unitSupportRemarks", rs.getString("unit_support_remarks"));
+                    row.put("unitSupportDecisionDate", rs.getTimestamp("unit_support_decision_date"));
+                    row.put("unitSupportApproverName", rs.getString("unit_support_approver_name"));
+
+                    String displayStatusLabel = getStatusLabel(status);
+                    if (isPendingStatus(status) && !hasUnitHead) {
+                        displayStatusLabel = "Menunggu Pegawai Semakan Cuti";
+                    } else if (isPendingStatus(status) && "SUPPORTED".equals(unitSupportDecision)) {
+                        displayStatusLabel = "Disokong · Menunggu Semakan";
+                    } else if (isPendingStatus(status) && "NOT_SUPPORTED".equals(unitSupportDecision)) {
+                        displayStatusLabel = "Tidak Disokong · Menunggu Semakan";
+                    } else if ("APPROVED".equals(status) || "REJECTED".equals(status)) {
+                        displayStatusLabel = getStatusLabel(status);
+                    }
+                    row.put("statusLabel", displayStatusLabel);
 
                     int hodApproverId =
 
@@ -1831,6 +1850,7 @@ public class AdminServlet extends HttpServlet {
 
                     boolean hodApproved = "APPROVED".equals(hodDecision);
                     boolean hodRejected = "REJECTED".equals(hodDecision);
+                    boolean unitSupportNotReviewed = unitSupportDecision.isBlank() || "PENDING".equals(unitSupportDecision);
 
 
 
@@ -2308,6 +2328,7 @@ public class AdminServlet extends HttpServlet {
                     boolean assignedToCurrentHod =
                         (hasAssignedHod && assignedHodId == currentUserId)
                         || (hasAssignedBackupHod && assignedBackupHodId == currentUserId);
+                    row.put("assignedToCurrentReviewer", assignedToCurrentHod);
 
 
 
@@ -2323,7 +2344,7 @@ public class AdminServlet extends HttpServlet {
 
                     boolean canHodReview =
 
-                        isHOD
+                        isLeaveApprover
 
                         &&
 
@@ -2339,6 +2360,10 @@ public class AdminServlet extends HttpServlet {
 
                         &&
 
+                        (!hasUnitHead || !unitSupportNotReviewed)
+
+                        &&
+
                         !managementFinished
 
                         &&
@@ -2348,6 +2373,13 @@ public class AdminServlet extends HttpServlet {
 
 
 
+
+                    boolean assignedAsUnitHeadSupport = hasUnitHead && unitHeadId == currentUserId;
+                    boolean canHodSupport = isUnitHead && isPending && assignedAsUnitHeadSupport
+                        && unitSupportNotReviewed && !cancelled;
+                    row.put("canHodSupport", canHodSupport);
+                    row.put("unitHeadSupportQueue", isUnitHead
+                        && assignedAsUnitHeadSupport && !cancelled);
 
                     row.put(
 
@@ -2391,21 +2423,7 @@ public class AdminServlet extends HttpServlet {
 
 
 
-                    boolean canManagementReview =
-
-                        isManagement
-
-                        &&
-
-                        isPending
-
-                        &&
-
-                        managementNotReviewed
-
-                        &&
-
-                        !cancelled;
+                    boolean canManagementReview = isManagement && canHodReview;
 
 
 
@@ -2627,6 +2645,63 @@ public class AdminServlet extends HttpServlet {
 
 
 
+                String adminView = req.getParameter("view");
+                if ("support".equals(adminView)) {
+                    rows.removeIf(row -> !Boolean.TRUE.equals(row.get("unitHeadSupportQueue")));
+                    int supportWaitingCount = 0;
+                    int supportCompletedCount = 0;
+                    for (Map<String, Object> row : rows) {
+                        if (Boolean.TRUE.equals(row.get("canHodSupport"))) {
+                            supportWaitingCount++;
+                        } else {
+                            supportCompletedCount++;
+                        }
+                    }
+                    req.setAttribute("totalApplications", rows.size());
+                    req.setAttribute("notReviewedByHodApplications", supportWaitingCount);
+                    req.setAttribute("completedHodApplications", supportCompletedCount);
+                } else if ("approver".equals(adminView)) {
+                    // Keep completed decisions visible to the reviewer who handled them.
+                    // canHodReview is an action permission and becomes false after a decision.
+                    rows.removeIf(row -> !Boolean.TRUE.equals(row.get("assignedToCurrentReviewer")));
+
+                    int approverPendingSupport = 0;
+                    int approverPendingReview = 0;
+                    int approverApproved = 0;
+                    int approverRejected = 0;
+                    int approverCancelled = 0;
+                    for (Map<String, Object> row : rows) {
+                        String applicationStatus = normalize(String.valueOf(row.get("status")));
+                        Object rawUnitDecision = row.get("unitSupportDecision");
+                        String unitDecision = rawUnitDecision == null ? "" : normalize(rawUnitDecision.toString());
+                        boolean hasAssignedUnitHead = row.get("hodId") != null;
+
+                        if ("APPROVED".equals(applicationStatus)) {
+                            approverApproved++;
+                        } else if ("REJECTED".equals(applicationStatus)) {
+                            approverRejected++;
+                        } else if ("CANCELLED".equals(applicationStatus)) {
+                            approverCancelled++;
+                        } else if (isPendingStatus(applicationStatus)) {
+                            boolean awaitingUnitHead = "PENDING_HEAD".equals(applicationStatus)
+                                && hasAssignedUnitHead
+                                && (unitDecision.isBlank() || "PENDING".equals(unitDecision));
+                            if (awaitingUnitHead) {
+                                approverPendingSupport++;
+                            } else {
+                                approverPendingReview++;
+                            }
+                        }
+                    }
+                    req.setAttribute("approverTotalApplications", rows.size());
+                    req.setAttribute("approverPendingSupport", approverPendingSupport);
+                    req.setAttribute("approverPendingReview", approverPendingReview);
+                    req.setAttribute("approverApprovedApplications", approverApproved);
+                    req.setAttribute("approverRejectedApplications", approverRejected);
+                    req.setAttribute("approverCancelledApplications", approverCancelled);
+                }
+                req.setAttribute("adminView", adminView);
+
                 req.setAttribute(
 
                     "rows",
@@ -2754,6 +2829,23 @@ public class AdminServlet extends HttpServlet {
                     completedHodApplications
 
                 );
+
+                // Support view counts must reflect the support decision rows,
+                // not the general HOD/approval counters computed above.
+                if ("support".equals(adminView)) {
+                    int supportWaitingCount = 0;
+                    int supportCompletedCount = 0;
+                    for (Map<String, Object> row : rows) {
+                        if (Boolean.TRUE.equals(row.get("canHodSupport"))) {
+                            supportWaitingCount++;
+                        } else {
+                            supportCompletedCount++;
+                        }
+                    }
+                    req.setAttribute("totalApplications", rows.size());
+                    req.setAttribute("notReviewedByHodApplications", supportWaitingCount);
+                    req.setAttribute("completedHodApplications", supportCompletedCount);
+                }
 
 
 
@@ -2986,8 +3078,9 @@ public class AdminServlet extends HttpServlet {
 
         if (isHOD || isManagement) {
             sql += """
-                WHERE u.hod_id = ?
-                   OR u.backup_hod_id = ?
+                WHERE u.leave_approver_id = ?
+                   OR u.backup_leave_approver_id = ?
+                   OR u.hod_id = ?
             """;
         }
 
@@ -3003,6 +3096,7 @@ public class AdminServlet extends HttpServlet {
             if (isHOD || isManagement) {
                 ps.setInt(1, currentUserId);
                 ps.setInt(2, currentUserId);
+                ps.setInt(3, currentUserId);
             }
 
             try (ResultSet rs = ps.executeQuery()) {
@@ -3190,13 +3284,15 @@ public class AdminServlet extends HttpServlet {
 
             case "PENDING_HEAD":
 
-                return "Menunggu Pegawai Semakan Cuti";
+                return "Menunggu Sokongan Ketua Unit";
 
             case "PENDING_MANAGEMENT":
 
 
 
             case "PENDING_ADMIN":
+
+                return "Menunggu Pegawai Semakan Cuti";
 
 
 

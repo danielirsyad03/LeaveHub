@@ -230,6 +230,10 @@ public class ApplicationsServlet extends HttpServlet {
 
                 la.reviewed_by,
 
+                applicant.hod_id
+
+                    AS assigned_hod_id,
+
 
 
                 hodApproval.decision
@@ -281,6 +285,10 @@ public class ApplicationsServlet extends HttpServlet {
 
 
             FROM leave_applications la
+
+            LEFT JOIN users applicant
+
+                ON applicant.id = la.user_id
 
 
 
@@ -1153,6 +1161,15 @@ public class ApplicationsServlet extends HttpServlet {
                         "reviewedBy",
 
                         reviewedBy
+
+                    );
+
+
+                    row.put(
+
+                        "hasUnitHead",
+
+                        rs.getObject("assigned_hod_id") != null
 
                     );
 

@@ -2009,6 +2009,10 @@
                                                     "hodStatus"
                                             ).toUpperCase();
 
+                                    boolean hasUnitHead = Boolean.TRUE.equals(
+                                            appItem.get("hasUnitHead")
+                                    );
+
 
                                     // =========================================
                                     // HOD REMARK
@@ -2139,6 +2143,18 @@
 
                                         hodClass =
                                                 "decision-rejected";
+                                    }
+
+                                    if (
+                                            hasUnitHead
+                                            && "APPROVED".equals(status)
+                                            && (
+                                                    hodDecision.isBlank()
+                                                    || "PENDING".equals(hodDecision)
+                                            )
+                                    ) {
+                                        hodLabel = "Tidak diperlukan";
+                                        hodClass = "decision-cancelled";
                                     }
 
 
@@ -2377,6 +2393,7 @@
 
                                     <!-- MAIN STATUS -->
 
+                                    <% if ("CANCELLED".equals(status)) { %>
                                     <div>
 
                                         <span
@@ -2388,10 +2405,12 @@
                                         </span>
 
                                     </div>
+                                    <% } %>
 
 
                                     <!-- HOD -->
 
+                                    <% if (!"CANCELLED".equals(status) && hasUnitHead) { %>
                                     <div class="status-line">
 
                                         <span>
@@ -2407,10 +2426,12 @@
                                         </strong>
 
                                     </div>
+                                    <% } %>
 
 
                                     <!-- MANAGEMENT -->
 
+                                    <% if (!"CANCELLED".equals(status)) { %>
                                     <div class="status-line">
 
                                         <span>
@@ -2426,12 +2447,17 @@
                                         </strong>
 
                                     </div>
+                                    <% } %>
 
 
                                     <!-- HOD REMARK -->
 
                                     <%
                                         if (
+                                                !"CANCELLED".equals(status)
+                                                &&
+                                                hasUnitHead
+                                                &&
                                                 hodRemarks != null
                                                 &&
                                                 !hodRemarks.isBlank()
@@ -2459,6 +2485,8 @@
 
                                     <%
                                         if (
+                                                !"CANCELLED".equals(status)
+                                                &&
                                                 managementRemarks != null
                                                 &&
                                                 !managementRemarks.isBlank()

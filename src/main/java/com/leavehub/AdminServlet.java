@@ -550,69 +550,7 @@ public class AdminServlet extends HttpServlet {
 
         String orderSql = """
 
-
-
-            ORDER BY
-
-
-
-                CASE l.status
-
-
-
-                    WHEN 'PENDING_MANAGEMENT'
-
-                        THEN 1
-
-
-
-                    WHEN 'PENDING_HEAD'
-
-                        THEN 2
-
-
-
-                    WHEN 'PENDING_ADMIN'
-
-                        THEN 3
-
-
-
-                    WHEN 'PENDING'
-
-                        THEN 4
-
-
-
-                    WHEN 'APPROVED'
-
-                        THEN 5
-
-
-
-                    WHEN 'REJECTED'
-
-                        THEN 6
-
-
-
-                    WHEN 'CANCELLED'
-
-                        THEN 7
-
-
-
-                    ELSE 8
-
-
-
-                END,
-
-
-
-                l.submitted_at DESC
-
-
+            ORDER BY l.submitted_at DESC, l.id DESC
 
         """;
 

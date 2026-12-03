@@ -816,6 +816,12 @@ public class StaffServlet extends HttpServlet {
 
                     break;
 
+                case "updateroleeligibility":
+
+                    updateRoleEligibility(request, response);
+
+                    break;
+
                 case "setappointmentdate":
 
                     setAppointmentDate(request, response);
@@ -1214,6 +1220,69 @@ public class StaffServlet extends HttpServlet {
             }
         }
         response.sendRedirect(request.getContextPath() + "/staff?success=permissionsUpdated");
+    }
+
+    private void updateRoleEligibility(HttpServletRequest request, HttpServletResponse response)
+            throws SQLException, IOException {
+        List<Integer> unitHeadIds = parsePositiveIds(request.getParameterValues("unitHeadIds"));
+        List<Integer> leaveApproverIds = parsePositiveIds(request.getParameterValues("leaveApproverIds"));
+        try (Connection con = DBConnection.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                updateEligibilityColumn(con, "can_be_unit_head", "hod_id", "backup_hod_id", unitHeadIds);
+                updateEligibilityColumn(con, "can_be_leave_approver", "leave_approver_id", "backup_leave_approver_id", leaveApproverIds);
+                ActivityLogUtil.log(con, request, "UPDATE_STAFF_ROLE_ELIGIBILITY",
+                        "Mengemaskini senarai Ketua Unit (" + unitHeadIds.size() + ") dan Pegawai Semakan Cuti (" + leaveApproverIds.size() + ").",
+                        "USER", null);
+                con.commit();
+            } catch (SQLException | RuntimeException e) {
+                try { con.rollback(); } catch (SQLException ignored) { }
+                throw e;
+            } finally {
+                try { con.setAutoCommit(true); } catch (SQLException ignored) { }
+            }
+        }
+        response.sendRedirect(request.getContextPath() + "/staff?success=permissionsUpdated");
+    }
+
+    private List<Integer> parsePositiveIds(String[] values) {
+        List<Integer> ids = new ArrayList<>();
+        if (values == null) return ids;
+        for (String value : values) {
+            Integer id = parsePositiveInteger(value);
+            if (id != null && !ids.contains(id)) ids.add(id);
+        }
+        return ids;
+    }
+
+    private void updateEligibilityColumn(Connection con, String eligibilityColumn, String primaryAssignmentColumn,
+            String backupAssignmentColumn, List<Integer> selectedIds) throws SQLException {
+        String placeholders = String.join(",", java.util.Collections.nCopies(selectedIds.size(), "?"));
+        String notIn = selectedIds.isEmpty() ? "" : " AND id NOT IN (" + placeholders + ")";
+        try (PreparedStatement ps = con.prepareStatement(
+                "UPDATE users SET " + eligibilityColumn + " = 0 WHERE is_active = 1" + notIn)) {
+            for (int i = 0; i < selectedIds.size(); i++) ps.setInt(i + 1, selectedIds.get(i));
+            ps.executeUpdate();
+        }
+        if (!selectedIds.isEmpty()) {
+            try (PreparedStatement ps = con.prepareStatement(
+                    "UPDATE users SET " + eligibilityColumn + " = 1 WHERE is_active = 1 AND id IN (" + placeholders + ")")) {
+                for (int i = 0; i < selectedIds.size(); i++) ps.setInt(i + 1, selectedIds.get(i));
+                ps.executeUpdate();
+            }
+        }
+        String clearNotIn = selectedIds.isEmpty() ? "" : " AND " + primaryAssignmentColumn + " NOT IN (" + placeholders + ")";
+        try (PreparedStatement ps = con.prepareStatement(
+                "UPDATE users SET " + primaryAssignmentColumn + " = NULL WHERE " + primaryAssignmentColumn + " IS NOT NULL" + clearNotIn)) {
+            for (int i = 0; i < selectedIds.size(); i++) ps.setInt(i + 1, selectedIds.get(i));
+            ps.executeUpdate();
+        }
+        clearNotIn = selectedIds.isEmpty() ? "" : " AND " + backupAssignmentColumn + " NOT IN (" + placeholders + ")";
+        try (PreparedStatement ps = con.prepareStatement(
+                "UPDATE users SET " + backupAssignmentColumn + " = NULL WHERE " + backupAssignmentColumn + " IS NOT NULL" + clearNotIn)) {
+            for (int i = 0; i < selectedIds.size(); i++) ps.setInt(i + 1, selectedIds.get(i));
+            ps.executeUpdate();
+        }
     }
 
     private void setAppointmentDate(HttpServletRequest request, HttpServletResponse response)

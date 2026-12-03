@@ -227,6 +227,23 @@ html,body{max-width:100%;overflow-x:hidden}
 .staff-permission-name small{color:#8993a5;font-size:11px}
 .staff-permission-row label{display:flex;align-items:center;gap:7px;color:#4b5567;font-size:12px}
 .staff-permission-row input[type=checkbox]{accent-color:#8d1f2d}
+.permission-select-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}
+.permission-role-card{min-width:0;padding:15px;background:#fbfcfd;border:1px solid #e8ebf0;border-radius:11px}
+.permission-role-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px;color:#263247;font-size:13px;font-weight:600}
+.permission-picker{position:relative}
+.permission-picker input[type=search]{width:100%;height:39px;padding:8px 11px;border:1px solid #dfe3e9;border-radius:8px;background:#fff;color:#364052;font:400 13px inherit;outline:none}
+.permission-picker input[type=search]:focus{border-color:#aeb8c7;box-shadow:0 0 0 3px rgba(141,31,45,.08)}
+.permission-suggestions{display:none;position:absolute;z-index:10;top:calc(100% + 4px);left:0;right:0;max-height:220px;overflow:auto;padding:4px;background:#fff;border:1px solid #e1e5eb;border-radius:8px;box-shadow:0 8px 20px rgba(31,41,61,.12)}
+.permission-suggestions.open{display:block}
+.permission-suggestion{display:block;width:100%;padding:8px 9px;border:0;border-radius:5px;background:transparent;text-align:left;color:#364052;font:400 12px inherit;cursor:pointer}
+.permission-suggestion:hover,.permission-suggestion:focus{background:#f4f5f7;outline:none}
+.permission-no-results{padding:9px;color:#8993a5;font-size:12px}
+.permission-selected{display:flex;flex-wrap:wrap;gap:7px;min-height:36px;margin-top:10px}
+.permission-chip{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:6px 8px 6px 10px;border:1px solid #ead6d9;border-radius:20px;background:#fff7f7;color:#76202c;font-size:11px}
+.permission-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.permission-chip button{flex:0 0 auto;width:18px;height:18px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:#76202c;font-size:15px;line-height:18px;cursor:pointer}
+.permission-empty{align-self:center;color:#9aa3b2;font-size:11px}
+.permission-select-actions{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:14px}
 
 /* Main card */
 .staff-shell{width:100%;max-width:100%;min-width:0;background:#fff;border:1px solid #e5e8ed;border-radius:16px;box-shadow:0 6px 22px rgba(31,41,61,.04);overflow:hidden}
@@ -249,6 +266,7 @@ html,body{max-width:100%;overflow-x:hidden}
 
 /* Toolbar/search */
 .staff-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 18px;background:#fafbfc;border-bottom:1px solid #e9ecf1}
+.staff-toolbar-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
 .staff-count{color:#8993a5;font-size:12.5px}
 .staff-count strong{color:#8d1f2d;font-weight:600}
 .staff-search{position:relative;width:min(360px,48%)}
@@ -348,6 +366,7 @@ html,body{max-width:100%;overflow-x:hidden}
 @media(max-width:1000px){
   .staff-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
   .staff-toolbar{align-items:stretch;flex-direction:column}
+  .staff-toolbar-actions{width:100%;align-items:stretch;flex-direction:column}
   .staff-search{width:100%;max-width:none}
   .shared-quota-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -366,13 +385,16 @@ html,body{max-width:100%;overflow-x:hidden}
   .staff-print-filters select{flex:1;min-width:130px;max-width:none}
 }
 @media(max-width:650px){
-  .staff-page-header{position:relative;display:block;min-height:54px;margin-bottom:20px}
-  .staff-page-title{width:calc(100% - 106px);max-width:calc(100% - 106px)}
-  html body main .staff-page-header .pkb-auto-header-actions{position:absolute;top:0;right:0;width:98px!important;justify-content:flex-end!important;gap:7px!important;margin:0!important}
+  html body main .staff-page-header{position:relative;display:block!important;min-height:0;margin-bottom:18px;padding-top:52px}
+  .staff-page-title{width:100%;max-width:100%;min-width:0}
+  html body main .staff-page-header .pkb-auto-header-actions{position:absolute;top:0;right:0;width:auto!important;justify-content:flex-end!important;gap:8px!important;margin:0!important}
   html body main .staff-page-header .user-chip b{display:none!important}
   .staff-shell-header,.balance-staff-info{flex-direction:column;align-items:flex-start}
   .staff-page-title h1{font-size:24px}
   .staff-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .staff-summary-card{min-height:90px;padding:12px}
+  .staff-summary-card span{font-size:10px;line-height:1.35;overflow-wrap:anywhere}
+  .staff-summary-card small{font-size:10.5px;line-height:1.35}
   .staff-form-grid,.temporary-credentials,.shared-quota-grid{grid-template-columns:1fr}
   .staff-form-group.full{grid-column:auto}
   .staff-header-actions{width:100%}
@@ -380,22 +402,54 @@ html,body{max-width:100%;overflow-x:hidden}
   .staff-print-filters{display:grid;grid-template-columns:1fr 1fr}
   .staff-print-filters select{width:100%;max-width:none;min-width:0}
   .staff-print-filters .staff-btn{grid-column:1/-1;width:100%}
-  .staff-table tbody{grid-template-columns:1fr;padding:8px}
-  .staff-table tbody tr.staff-row td{grid-template-columns:1fr;gap:3px;padding:7px 0}
+  .staff-shell-header{width:100%;padding:14px}
+  .staff-header-actions,.staff-print-filters{min-width:0}
+  .staff-toolbar{padding:11px 14px}
+  .staff-toolbar-actions{width:100%;min-width:0}
+  .staff-toolbar-actions>.staff-btn{width:100%;flex:0 0 auto}
+  .staff-search{width:100%;max-width:none}
+  .staff-table tbody{grid-template-columns:1fr;gap:8px;padding:8px}
+  .staff-table tbody tr.staff-row{padding:7px 10px}
+  .staff-table tbody tr.staff-row td{grid-template-columns:minmax(76px,27%) minmax(0,1fr);gap:6px;padding:5px 0;font-size:10.5px}
   .staff-table tbody tr.staff-row td:before{font-size:9px;text-transform:uppercase}
   .staff-table tbody tr.staff-row td:nth-child(1){padding-bottom:8px}
-  .staff-table .staff-btn{min-height:29px;font-size:10px}
-  .staff-actions{gap:5px}
-  .department-admin-card{padding:13px}
+  .staff-table .staff-btn{min-height:30px;padding:5px 6px;font-size:9.5px}
+  .staff-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  .staff-actions form,.staff-actions .staff-btn{width:100%;min-width:0}
+  .staff-approver-form{width:100%}
+  .staff-approver-form select,.staff-approver-form input[type=date]{height:32px;font-size:10px}
+  .department-admin-card{padding:10px;margin-bottom:12px}
   .department-admin-head{align-items:flex-start;flex-direction:column}
-  .department-row{align-items:stretch;flex-direction:column}
-  .staff-permission-row{grid-template-columns:1fr;align-items:start}
+  .department-admin-head{gap:7px;margin-bottom:9px}
+  .department-list{gap:6px;margin-top:9px}
+  .department-add-form{gap:6px}
+  .department-add-form input{min-height:35px;padding:6px 9px;font-size:12px}
+  .department-add-form .staff-btn{min-height:34px;padding:7px 10px;font-size:11px}
+  .department-row{display:flex;flex-wrap:wrap;align-items:stretch;gap:5px;padding:7px 8px}
+  .department-edit-form,.department-delete-form{display:contents}
+  .department-edit-form input[type=text]{flex:0 0 100%;width:100%;max-width:none;min-height:34px;padding:6px 9px;font-size:12px}
+  .department-edit-form .staff-btn,.department-delete-form .staff-btn{flex:1 1 0;width:100%;min-width:0;min-height:34px;padding:7px 8px;font-size:11px}
+  .permission-select-grid{grid-template-columns:1fr}
+  .permission-role-card{padding:12px}
+  .permission-selected{max-height:88px;overflow-y:auto;align-content:flex-start;padding-right:3px}
+  .permission-chip{max-width:100%;font-size:10.5px}
+  .permission-select-actions{align-items:stretch;flex-direction:column}
+  .permission-select-actions .staff-btn{width:100%}
   .department-edit-form{width:100%}
   .department-edit-form input{width:100%;max-width:none}
   .department-add-form{width:100%}
   .department-add-form input{width:100%;min-width:0}
   .staff-modal-footer{flex-direction:column-reverse}
   .staff-modal-footer .staff-btn{width:100%}
+}
+@media(max-width:380px){
+  .staff-summary{gap:8px}
+  .staff-summary-card{min-height:84px;padding:10px}
+  .staff-summary-card span{font-size:9px}
+  .staff-summary-card strong{font-size:22px}
+  .department-admin-head h2{font-size:16px}
+  .department-edit-form .staff-btn,.department-delete-form .staff-btn{padding:8px 6px;font-size:11px}
+  .staff-table tbody tr.staff-row td{grid-template-columns:minmax(70px,27%) minmax(0,1fr);gap:5px}
 }
 </style>
 </head>
@@ -426,7 +480,11 @@ html,body{max-width:100%;overflow-x:hidden}
 
                 </div>
 
-                <div class="user-chip">
+                <div class="pkb-auto-header-actions staff-page-top-actions">
+
+                    <%@ include file="includes/notification-bell.jspf" %>
+
+                    <div class="user-chip">
 
                     <div class="avatar">
                         <%= htmlEscape(
@@ -437,6 +495,8 @@ html,body{max-width:100%;overflow-x:hidden}
                     <b>
                         <%= htmlEscape(name) %>
                     </b>
+
+                    </div>
 
                 </div>
 
@@ -875,28 +935,41 @@ html,body{max-width:100%;overflow-x:hidden}
                 <div class="department-admin-head">
                     <div>
                         <h2>Kelayakan Ketua Unit &amp; Pegawai Semakan Cuti</h2>
-                        <p>Tetapkan kebenaran mengikut pengguna. Pegawai Semakan Cuti yang layak juga boleh dipilih sebagai pegawai sandaran.</p>
+                        <p>Pilih staf yang diberi setiap peranan. Pegawai Semakan Cuti yang layak juga boleh dipilih sebagai pegawai sandaran.</p>
                     </div>
                 </div>
-                <div class="department-list">
-                    <% if (staff != null) { for (java.util.Map<String, Object> permissionUser : staff) {
-                        if (!Boolean.TRUE.equals(permissionUser.get("isActive"))) continue;
-                        String permissionRole = String.valueOf(permissionUser.get("role"));
-                        if ("HOD".equals(permissionRole)) permissionRole = "STAFF";
-                    %>
-                        <form method="post" action="<%= request.getContextPath() %>/staff" class="department-row staff-permission-row">
-                            <input type="hidden" name="action" value="updatePermissions">
-                            <input type="hidden" name="id" value="<%= htmlEscape(permissionUser.get("id")) %>">
-                            <div class="staff-permission-name">
-                                <strong><%= htmlEscape(permissionUser.get("name")) %></strong>
-                                <small><%= htmlEscape(roleName(permissionRole)) %><%= permissionUser.get("department") == null ? "" : " · " + htmlEscape(permissionUser.get("department")) %></small>
+                <form method="post" action="<%= request.getContextPath() %>/staff">
+                    <input type="hidden" name="action" value="updateRoleEligibility">
+                    <div class="permission-select-grid">
+                        <div class="permission-role-card" data-permission-picker data-input-name="unitHeadIds" data-eligibility="canBeUnitHead">
+                            <div class="permission-role-head"><span>Ketua Unit</span></div>
+                            <div class="permission-picker">
+                                <input type="search" placeholder="Cari nama atau jabatan…" aria-label="Cari staf untuk Ketua Unit" autocomplete="off">
+                                <div class="permission-suggestions" role="listbox"></div>
                             </div>
-                            <label><input type="checkbox" name="canBeUnitHead" value="1" <%= Boolean.TRUE.equals(permissionUser.get("canBeUnitHead")) ? "checked" : "" %>> Ketua Unit</label>
-                            <label><input type="checkbox" name="canBeLeaveApprover" value="1" <%= Boolean.TRUE.equals(permissionUser.get("canBeLeaveApprover")) ? "checked" : "" %>> Pegawai Semakan Cuti (termasuk sandaran)</label>
-                            <button type="submit" class="staff-btn secondary">Simpan Kelayakan</button>
-                        </form>
-                    <% } } %>
-                </div>
+                            <div class="permission-selected" aria-live="polite"></div>
+                        </div>
+                        <div class="permission-role-card" data-permission-picker data-input-name="leaveApproverIds" data-eligibility="canBeLeaveApprover">
+                            <div class="permission-role-head"><span>Pegawai Semakan Cuti</span></div>
+                            <div class="permission-picker">
+                                <input type="search" placeholder="Cari nama atau jabatan…" aria-label="Cari staf untuk Pegawai Semakan Cuti" autocomplete="off">
+                                <div class="permission-suggestions" role="listbox"></div>
+                            </div>
+                            <div class="permission-selected" aria-live="polite"></div>
+                        </div>
+                    </div>
+                    <div class="permission-select-actions"><span class="department-admin-note">Cari dan tambah staf; pilih × pada nama untuk membuangnya.</span><button type="submit" class="staff-btn secondary">Simpan Kelayakan</button></div>
+                    <div class="permission-staff-data" hidden>
+                        <% if (staff != null) { for (java.util.Map<String, Object> permissionUser : staff) {
+                            if (!Boolean.TRUE.equals(permissionUser.get("isActive"))) continue;
+                            String permissionRole = String.valueOf(permissionUser.get("role"));
+                            if ("HOD".equals(permissionRole)) permissionRole = "STAFF";
+                            String permissionLabel = String.valueOf(permissionUser.get("name")) + (permissionUser.get("department") == null ? "" : " · " + permissionUser.get("department"));
+                        %>
+                            <span data-staff-option data-id="<%= htmlEscape(permissionUser.get("id")) %>" data-label="<%= htmlEscape(permissionLabel) %>" data-name="<%= htmlEscape(permissionUser.get("name")) %>" data-can-be-unit-head="<%= Boolean.TRUE.equals(permissionUser.get("canBeUnitHead")) %>" data-can-be-leave-approver="<%= Boolean.TRUE.equals(permissionUser.get("canBeLeaveApprover")) %>"></span>
+                        <% } } %>
+                    </div>
+                </form>
             </section>
 
             <!-- =================================================
@@ -948,14 +1021,6 @@ html,body{max-width:100%;overflow-x:hidden}
                             <button type="submit" class="staff-btn print">Cetak Senarai</button>
                         </form>
 
-                        <button
-                            type="button"
-                            class="staff-btn primary"
-                            onclick="openAddModal()"
-                        >
-                            ＋ Tambah Pengguna
-                        </button>
-
                     </div>
 
                 </div>
@@ -974,6 +1039,12 @@ html,body{max-width:100%;overflow-x:hidden}
 
                     </div>
 
+                    <div class="staff-toolbar-actions">
+
+                    <button type="button" class="staff-btn primary" onclick="openAddModal()">
+                        ＋ Tambah Pengguna
+                    </button>
+
                     <div class="staff-search">
 
                         <span>⌕</span>
@@ -983,6 +1054,8 @@ html,body{max-width:100%;overflow-x:hidden}
                             id="staffSearch"
                             placeholder="Cari nama, jawatan, e-mel, peranan atau jabatan..."
                         >
+
+                    </div>
 
                     </div>
 
@@ -3354,6 +3427,101 @@ document.addEventListener(
 // =============================================================
 
 updateAddFields();
+
+const permissionStaff = Array.from(document.querySelectorAll("[data-staff-option]")).map((item) => ({
+    id: item.dataset.id,
+    label: item.dataset.label,
+    name: item.dataset.name,
+    unitHead: item.dataset.canBeUnitHead === "true",
+    leaveApprover: item.dataset.canBeLeaveApprover === "true"
+}));
+
+document.querySelectorAll("[data-permission-picker]").forEach((card) => {
+    const inputName = card.dataset.inputName;
+    const roleKey = card.dataset.eligibility === "canBeUnitHead" ? "unitHead" : "leaveApprover";
+    const search = card.querySelector('input[type="search"]');
+    const list = card.querySelector(".permission-suggestions");
+    const selected = card.querySelector(".permission-selected");
+    const chosen = new Map();
+
+    const drawSelected = () => {
+        selected.replaceChildren();
+        if (!chosen.size) {
+            const empty = document.createElement("span");
+            empty.className = "permission-empty";
+            empty.textContent = "Tiada staf dipilih";
+            selected.append(empty);
+        }
+        chosen.forEach((person) => {
+            const chip = document.createElement("span");
+            chip.className = "permission-chip";
+            const label = document.createElement("span");
+            label.textContent = person.label;
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.setAttribute("aria-label", `Buang ${person.name}`);
+            remove.textContent = "×";
+            remove.addEventListener("click", () => {
+                chosen.delete(person.id);
+                drawSelected();
+                drawSuggestions();
+            });
+            chip.append(label, remove);
+            selected.append(chip);
+            const hidden = document.createElement("input");
+            hidden.type = "hidden";
+            hidden.name = inputName;
+            hidden.value = person.id;
+            selected.append(hidden);
+        });
+    };
+
+    const drawSuggestions = () => {
+        const query = search.value.trim().toLocaleLowerCase();
+        const matches = permissionStaff.filter((person) =>
+            !chosen.has(person.id) && person.label.toLocaleLowerCase().includes(query)
+        ).slice(0, 40);
+        list.replaceChildren();
+        if (!matches.length) {
+            const empty = document.createElement("div");
+            empty.className = "permission-no-results";
+            empty.textContent = "Tiada staf ditemui";
+            list.append(empty);
+        } else {
+            matches.forEach((person) => {
+                const option = document.createElement("button");
+                option.type = "button";
+                option.className = "permission-suggestion";
+                option.setAttribute("role", "option");
+                option.textContent = person.label;
+                option.addEventListener("click", () => {
+                    chosen.set(person.id, person);
+                    search.value = "";
+                    drawSelected();
+                    drawSuggestions();
+                    search.focus();
+                });
+                list.append(option);
+            });
+        }
+        list.classList.add("open");
+    };
+
+    permissionStaff.filter((person) => person[roleKey]).forEach((person) => chosen.set(person.id, person));
+    drawSelected();
+    search.addEventListener("focus", drawSuggestions);
+    search.addEventListener("input", drawSuggestions);
+    search.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") list.classList.remove("open");
+        if (event.key === "Enter" && list.querySelector(".permission-suggestion")) {
+            event.preventDefault();
+            list.querySelector(".permission-suggestion").click();
+        }
+    });
+    document.addEventListener("click", (event) => {
+        if (!card.contains(event.target)) list.classList.remove("open");
+    });
+});
 
 </script>
 

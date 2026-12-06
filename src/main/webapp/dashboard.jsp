@@ -260,15 +260,6 @@
     int inventoryItemCount =
             num(request.getAttribute("inventoryItemCount"));
 
-    int inventoryRequestCount =
-            num(request.getAttribute("inventoryRequestCount"));
-
-    int pendingInventoryRequestCount =
-            num(request.getAttribute("pendingInventoryRequestCount"));
-
-    int myPendingInventoryRequestCount =
-            num(request.getAttribute("myPendingInventoryRequestCount"));
-
 
     // =========================================================
     // KENDERAAN
@@ -430,10 +421,11 @@
     }
 
 
-    List<Map<String,Object>> vehicleRows =
-            (isHR || isManagement)
-                    ? organizationRecentVehicleApplications
-                    : myRecentVehicleApplications;
+    // Only HR Admin can view organization-wide vehicle applications.
+    // Every other role sees their own applications on the dashboard.
+    List<Map<String,Object>> vehicleRows = isHR
+            ? organizationRecentVehicleApplications
+            : myRecentVehicleApplications;
 
 
     int attentionCount = 0;
@@ -441,7 +433,6 @@
     if (isHR) {
         attentionCount =
                 organizationPendingCount
-                + pendingInventoryRequestCount
                 + pendingVehicleApplicationCount;
 
     } else if (isHOD) {
@@ -450,12 +441,11 @@
     } else if (isManagement) {
         attentionCount =
                 managementPendingCount
-                + pendingVehicleApplicationCount;
+                + myPendingVehicleApplicationCount;
 
     } else {
         attentionCount =
                 myPending
-                + myPendingInventoryRequestCount
                 + myPendingVehicleApplicationCount;
     }
 %>
@@ -2121,6 +2111,190 @@ main.main-content.dashboard-main {
     .company-info-grid { grid-template-columns: 1fr; }
 }
 
+/* DASHBOARD LAYOUT REFINEMENT */
+.dashboard-container {
+    max-width: 1540px;
+}
+.dashboard-hero {
+    min-height: 212px;
+    margin-bottom: 22px;
+    border-radius: 18px;
+}
+.hero-content {
+    padding: 27px 34px 31px;
+}
+.dashboard-section {
+    margin-bottom: 22px;
+}
+.section-heading {
+    margin-bottom: 14px;
+}
+.stat-grid {
+    gap: 16px;
+}
+.stat-card {
+    min-height: 100px;
+    padding: 16px;
+    border-radius: 15px;
+    box-shadow: 0 5px 18px rgba(31,42,68,.045);
+}
+.dashboard-two-column {
+    gap: 18px;
+    margin-bottom: 22px;
+}
+.panel-card,
+.company-info-card,
+.table-card {
+    border-radius: 16px;
+    box-shadow: 0 5px 18px rgba(31,42,68,.045);
+}
+.panel-header {
+    padding: 16px 19px;
+}
+.company-info-grid {
+    gap: 18px;
+    margin-top: 14px;
+    margin-bottom: 22px;
+}
+.quick-grid {
+    gap: 14px;
+}
+.quick-card {
+    min-height: 74px;
+    padding: 13px 15px;
+    border-radius: 14px;
+}
+.dashboard-table th,
+.dashboard-table td {
+    padding-top: 13px;
+    padding-bottom: 13px;
+}
+.dashboard-role-hr .dashboard-two-column {
+    grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+}
+.dashboard-role-hod .dashboard-two-column,
+.dashboard-role-management .dashboard-two-column {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.dashboard-role-hod .quick-grid,
+.dashboard-role-management .quick-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.dashboard-role-staff .quick-grid,
+.dashboard-role-hr .quick-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+/* Clearer visual hierarchy for the dashboard refresh. */
+.dashboard-main {
+    background: #f3f5f9;
+}
+.dashboard-container {
+    padding-top: 24px;
+    padding-bottom: 38px;
+}
+.dashboard-hero {
+    min-height: 250px;
+    border-radius: 22px;
+    box-shadow: 0 18px 42px rgba(28, 39, 63, .14);
+}
+.dashboard-hero::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 6px;
+    background: linear-gradient(90deg, #981b2b 0%, #ba2536 72%, #e0ae35 72%, #e0ae35 100%);
+}
+.hero-content {
+    max-width: 760px;
+    padding: 34px 40px 40px;
+}
+.stat-card {
+    position: relative;
+    overflow: hidden;
+    min-height: 116px;
+    border: 1px solid #e1e6ef;
+    box-shadow: 0 8px 24px rgba(29, 43, 69, .07);
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+.stat-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: linear-gradient(180deg, #9d1f2e, #dfa92e);
+}
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 30px rgba(29, 43, 69, .11);
+}
+.section-heading h2 {
+    position: relative;
+    padding-left: 12px;
+}
+.section-heading h2::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 3px;
+    bottom: 3px;
+    width: 3px;
+    border-radius: 3px;
+    background: #9d1f2e;
+}
+.panel-card,
+.company-info-card,
+.table-card {
+    border: 1px solid #e1e6ef;
+    box-shadow: 0 8px 24px rgba(29, 43, 69, .06);
+}
+.quick-card:focus-visible,
+.hero-action:focus-visible,
+.section-heading a:focus-visible,
+.panel-link:focus-visible {
+    outline: 3px solid rgba(157,31,46,.28);
+    outline-offset: 3px;
+}
+@media (max-width: 1200px) {
+    .dashboard-role-staff .quick-grid,
+    .dashboard-role-hr .quick-grid,
+    .dashboard-role-hod .quick-grid,
+    .dashboard-role-management .quick-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 900px) {
+    .dashboard-role-hr .dashboard-two-column,
+    .dashboard-role-hod .dashboard-two-column,
+    .dashboard-role-management .dashboard-two-column {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 650px) {
+    .dashboard-hero {
+        min-height: 250px;
+        margin-bottom: 20px;
+    }
+    .hero-content {
+        padding: 20px 17px 23px;
+    }
+    .dashboard-section,
+    .dashboard-two-column,
+    .company-info-grid {
+        margin-bottom: 18px;
+    }
+    .stat-grid {
+        gap: 10px;
+    }
+    .quick-grid {
+        gap: 10px;
+    }
+    .dashboard-table th,
+    .dashboard-table td {
+        padding-top: 10px;
+        padding-bottom: 10px;
+    }
+}
+
 </style>
 
 </head>
@@ -2135,7 +2309,7 @@ main.main-content.dashboard-main {
 
     <main class="main-content dashboard-main">
 
-        <div class="dashboard-container">
+        <div class="dashboard-container dashboard-role-<%= dashboardRole.toLowerCase() %>">
 
 
             <!-- =====================================================
@@ -2325,8 +2499,7 @@ main.main-content.dashboard-main {
                             </span>
 
                             <span class="stat-note">
-                                <%= pendingInventoryRequestCount %>
-                                permohonan menunggu
+                                Inventori syarikat berdaftar
                             </span>
 
                         </div>
@@ -2827,25 +3000,6 @@ main.main-content.dashboard-main {
 
                             <div class="attention-info">
 
-                                <span class="attention-dot"></span>
-
-                                <span class="attention-label">
-                                    Permohonan inventori
-                                </span>
-
-                            </div>
-
-                            <span class="attention-number">
-                                <%= pendingInventoryRequestCount %>
-                            </span>
-
-                        </div>
-
-
-                        <div class="attention-row">
-
-                            <div class="attention-info">
-
                                 <span class="attention-dot blue"></span>
 
                                 <span class="attention-label">
@@ -2931,13 +3085,13 @@ main.main-content.dashboard-main {
                                 <span class="attention-dot blue"></span>
 
                                 <span class="attention-label">
-                                    Permohonan kenderaan menunggu
+                                    Permohonan kenderaan saya menunggu
                                 </span>
 
                             </div>
 
                             <span class="attention-number">
-                                <%= pendingVehicleApplicationCount %>
+                                <%= myPendingVehicleApplicationCount %>
                             </span>
 
                         </div>
@@ -2960,25 +3114,6 @@ main.main-content.dashboard-main {
 
                             <span class="attention-number">
                                 <%= myPending %>
-                            </span>
-
-                        </div>
-
-
-                        <div class="attention-row">
-
-                            <div class="attention-info">
-
-                                <span class="attention-dot"></span>
-
-                                <span class="attention-label">
-                                    Permohonan inventori sedang diproses
-                                </span>
-
-                            </div>
-
-                            <span class="attention-number">
-                                <%= myPendingInventoryRequestCount %>
                             </span>
 
                         </div>
@@ -3596,17 +3731,17 @@ main.main-content.dashboard-main {
                     <div>
 
                         <h2>
-                            Permohonan Kenderaan Terkini
+                            <%= isHR ? "Permohonan Kenderaan Terkini" : "Permohonan Kenderaan Saya" %>
                         </h2>
 
                         <p>
-                            Rekod penggunaan kenderaan syarikat yang terkini
+                            <%= isHR ? "Permohonan terkini daripada semua staf" : "Rekod permohonan penggunaan kenderaan anda" %>
                         </p>
 
                     </div>
 
-                    <a href="<%= request.getContextPath() %>/my-vehicle-applications">
-                        Lihat Semua →
+                    <a href="<%= request.getContextPath() %><%= isHR ? "/vehicle-approval" : "/my-vehicle-applications" %>">
+                        <%= isHR ? "Lihat Semua Permohonan" : "Lihat Permohonan Saya" %> →
                     </a>
 
                 </div>
@@ -3614,14 +3749,14 @@ main.main-content.dashboard-main {
 
                 <div class="table-card dashboard-data-card">
 
-                    <table class="dashboard-table <%= (isHR || isManagement) ? "dashboard-vehicle-admin-table" : "dashboard-vehicle-staff-table" %>">
+                    <table class="dashboard-table <%= isHR ? "dashboard-vehicle-admin-table" : "dashboard-vehicle-staff-table" %>">
 
                         <thead>
 
                             <tr>
 
                                 
-                                <% if (isHR || isManagement) { %>
+                                <% if (isHR) { %>
                                     <th>Pemohon</th>
                                 <% } %>
 
@@ -3647,7 +3782,7 @@ main.main-content.dashboard-main {
                             <tr>
 
                                 <td
-                                    colspan="<%= (isHR || isManagement) ? 8 : 7 %>"
+                                    colspan="<%= isHR ? 8 : 7 %>"
                                     class="empty-row"
                                 >
                                     Tiada permohonan kenderaan terkini.
@@ -3673,9 +3808,11 @@ main.main-content.dashboard-main {
                             <tr>
 
                                 
-                                <td class="mobile-list-name"><strong><%= esc((isHR || isManagement) ? vehicle.get("applicantName") : dashboardName) %></strong></td>
+                                <% if (isHR) { %>
+                                <td class="mobile-list-name"><strong><%= esc(vehicle.get("applicantName")) %></strong></td>
+                                <% } %>
 
-                                <% if (isHR || isManagement) { %>
+                                <% if (isHR) { %>
 
                                 <td>
                                     <strong>
@@ -4007,7 +4144,7 @@ main.main-content.dashboard-main {
                             </strong>
 
                             <span>
-                                Semak dan mohon inventori
+                                Semak dan rekod pengambilan inventori
                             </span>
 
                         </span>

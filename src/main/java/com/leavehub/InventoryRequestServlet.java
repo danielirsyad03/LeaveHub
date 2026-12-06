@@ -28,7 +28,7 @@ public class InventoryRequestServlet extends HttpServlet {
 
     // =========================================================
     // GET
-    // PAPARKAN BORANG PERMOHONAN INVENTORI
+    // PAPARKAN BORANG REKOD PENGAMBILAN INVENTORI
     // =========================================================
 
     @Override
@@ -297,7 +297,7 @@ public class InventoryRequestServlet extends HttpServlet {
 
         request.setAttribute(
             "pageTitle",
-            "Permohonan Inventori"
+            "Rekod Pengambilan Inventori"
         );
 
 
@@ -314,7 +314,7 @@ public class InventoryRequestServlet extends HttpServlet {
 
     // =========================================================
     // POST
-    // HANTAR PERMOHONAN INVENTORI
+    // REKOD PENGAMBILAN INVENTORI SERTA-MERTA
     // =========================================================
 
     @Override
@@ -564,6 +564,7 @@ public class InventoryRequestServlet extends HttpServlet {
 
 
             int availableQuantity = 0;
+            int totalQuantity = 0;
 
             String itemStatus = null;
 
@@ -607,6 +608,8 @@ public class InventoryRequestServlet extends HttpServlet {
                             rs.getInt(
                                 "available_quantity"
                             );
+
+                        totalQuantity = rs.getInt("quantity");
 
 
                         itemStatus =
@@ -748,7 +751,7 @@ public class InventoryRequestServlet extends HttpServlet {
 
 
             // =================================================
-            // INSERT PERMOHONAN
+            // SIMPAN REKOD PENGAMBILAN SEBAGAI SELESAI
             // =================================================
 
             String insertSql = """
@@ -768,7 +771,7 @@ public class InventoryRequestServlet extends HttpServlet {
                     ?,
                     ?,
                     ?,
-                    'PENDING'
+                    'APPROVED'
                 )
 
             """;
@@ -820,7 +823,7 @@ public class InventoryRequestServlet extends HttpServlet {
                 if (affectedRows <= 0) {
 
                     throw new SQLException(
-                        "Permohonan inventori tidak berjaya disimpan."
+                        "Rekod pengambilan inventori tidak berjaya disimpan."
                     );
                 }
 
@@ -842,10 +845,49 @@ public class InventoryRequestServlet extends HttpServlet {
                     } else {
 
                         throw new SQLException(
-                            "ID permohonan inventori tidak dapat diperoleh."
+                            "ID rekod pengambilan inventori tidak dapat diperoleh."
                         );
                     }
                 }
+            }
+
+            int newAvailableQuantity = availableQuantity - requestedQuantity;
+            String stockStatus = newAvailableQuantity <= 0
+                    ? "OUT_OF_STOCK"
+                    : (totalQuantity > 0
+                            && newAvailableQuantity * 100L <= totalQuantity * 20L
+                                ? "LOW_STOCK"
+                                : "AVAILABLE");
+            try (PreparedStatement ps = con.prepareStatement("""
+                    UPDATE inventory_items
+                    SET available_quantity = ?, status = ?
+                    WHERE id = ?
+                    """)) {
+                ps.setInt(1, newAvailableQuantity);
+                ps.setString(2, stockStatus);
+                ps.setInt(3, itemId);
+                if (ps.executeUpdate() == 0) {
+                    throw new SQLException("Stok inventori tidak dapat dikemas kini.");
+                }
+            }
+
+            try (PreparedStatement ps = con.prepareStatement("""
+                    INSERT INTO inventory_transactions
+                    (item_id, request_id, user_id, transaction_type, quantity,
+                     stock_before, stock_after, remarks, performed_by)
+                    VALUES (?, ?, ?, 'STOCK_OUT', ?, ?, ?, ?, ?)
+                    """)) {
+                ps.setInt(1, itemId);
+                ps.setInt(2, requestId);
+                ps.setInt(3, userId);
+                ps.setInt(4, requestedQuantity);
+                ps.setInt(5, availableQuantity);
+                ps.setInt(6, newAvailableQuantity);
+                ps.setString(7, purpose.isBlank()
+                        ? "Pengambilan inventori direkodkan oleh staf."
+                        : purpose);
+                ps.setInt(8, userId);
+                ps.executeUpdate();
             }
 
 
@@ -890,12 +932,12 @@ public class InventoryRequestServlet extends HttpServlet {
 
 
             // =================================================
-            // BINA MESEJ NOTIFIKASI
+            // Maklumkan HR tentang rekod stok keluar
             // =================================================
 
             String notificationMessage =
                 userName
-                + " telah memohon "
+                + " telah mengambil "
                 + requestedQuantity
                 + " "
                 + itemUnit
@@ -913,27 +955,18 @@ public class InventoryRequestServlet extends HttpServlet {
             //
             // reference_type = INVENTORY_REQUEST
             //
-            // Apabila HR tekan "Buka",
-            // NotificationReadServlet akan redirect ke:
-            //
-            // /inventory-request-admin
+            // NotificationReadServlet membuka sejarah pengambilan inventori.
             //
             // =================================================
 
             NotificationUtil.createForRole(
-            	    con,
-            	    "HR",
-            	    null,
-            	    "INVENTORY_REQUEST",
-            	    "Permohonan Inventori Baharu",
-            	    notificationMessage,
-            	    "INVENTORY_REQUEST",
-            	    requestId
-            	);
+                    con, "HR", null, "INVENTORY_REQUEST",
+                    "Pengambilan Inventori Direkodkan", notificationMessage,
+                    "INVENTORY_REQUEST", requestId);
 
             ActivityLogUtil.log(
-                con, request, "CREATE_INVENTORY_REQUEST",
-                "Menghantar permohonan inventori #" + requestId
+                con, request, "RECORD_INVENTORY_TAKE",
+                "Merekod pengambilan inventori #" + requestId
                     + " untuk item " + itemName + " (kuantiti: " + requestedQuantity + ").",
                 "INVENTORY_REQUEST", requestId
             );
@@ -942,12 +975,7 @@ public class InventoryRequestServlet extends HttpServlet {
             // COMMIT
             // =================================================
             //
-            // Permohonan + notifikasi disimpan sekali.
-            //
-            // Jika notification gagal, transaction rollback.
-            //
-            // Stok BELUM ditolak di sini.
-            // Stok hanya ditolak apabila HR meluluskan.
+            // Rekod pengambilan, perubahan stok dan notifikasi disimpan bersama.
             //
             // =================================================
 
@@ -982,7 +1010,7 @@ public class InventoryRequestServlet extends HttpServlet {
 
 
             throw new ServletException(
-                "Tidak dapat menghantar permohonan inventori.",
+                "Tidak dapat merekod pengambilan inventori.",
                 e
             );
 

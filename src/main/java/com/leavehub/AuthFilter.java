@@ -25,7 +25,6 @@ import java.sql.SQLException;
         // =====================================================
 
         "/dashboard",
-        "/staff-activities",
         "/apply",
         "/applications",
         "/calendar",
@@ -57,7 +56,6 @@ import java.sql.SQLException;
         "/print-leave-list",
         "/print-inventory-list",
         "/print-inventory-request-list",
-        "/print-staff-activities",
 
 
         // =====================================================
@@ -81,6 +79,7 @@ import java.sql.SQLException;
         "/inventory-request-admin",
 
         "/inventory-return-admin",
+        "/inventory-return",
         "/inventory-transactions",
 
 
@@ -260,6 +259,18 @@ public class AuthFilter implements Filter {
             path = "";
         }
 
+        if ("/inventory-return".equals(path)) {
+            resp.sendRedirect(req.getContextPath() + "/inventory-requests");
+            return;
+        }
+
+        if ("/inventory-request-admin".equals(path)
+                || "/inventory-return-admin".equals(path)
+                || "/print-inventory-request-list".equals(path)) {
+            resp.sendRedirect(req.getContextPath() + "/inventory-transactions");
+            return;
+        }
+
 
         // =====================================================
         // 5. ADMIN PAGE
@@ -420,8 +431,6 @@ public class AuthFilter implements Filter {
             "/print-inventory-list".equals(path)
             ||
             "/print-inventory-request-list".equals(path)
-            ||
-            "/print-staff-activities".equals(path)
         ) {
 
             if (!isHR) {
@@ -492,10 +501,6 @@ public class AuthFilter implements Filter {
 
         if (
             "/inventory-admin".equals(path)
-            ||
-            "/inventory-request-admin".equals(path)
-            ||
-            "/inventory-return-admin".equals(path)
             ||
             "/inventory-transactions".equals(path)
         ) {

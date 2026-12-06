@@ -130,8 +130,6 @@
             sidebarCurrentPath
         );
 
-    boolean staffActivitiesActive = "/staff-activities".equals(sidebarCurrentPath);
-
 
     boolean applyActive =
         "/apply".equals(
@@ -218,18 +216,6 @@
 
     boolean inventoryAdminActive =
         "/inventory-admin".equals(
-            sidebarCurrentPath
-        );
-
-
-    boolean inventoryRequestAdminActive =
-        "/inventory-request-admin".equals(
-            sidebarCurrentPath
-        );
-
-
-    boolean inventoryReturnAdminActive =
-        "/inventory-return-admin".equals(
             sidebarCurrentPath
         );
 
@@ -468,12 +454,6 @@
 
             </a>
 
-            <a href="<%= request.getContextPath() %>/staff-activities"
-               class="<%= staffActivitiesActive ? "active" : "" %>">
-                <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"></path><circle cx="3.5" cy="6" r=".7"></circle><circle cx="3.5" cy="12" r=".7"></circle><circle cx="3.5" cy="18" r=".7"></circle></svg></span>
-                <span><%= sidebarIsHR ? "Aktiviti Staf" : "Aktiviti Saya" %></span>
-            </a>
-
 
             <!-- APPLY -->
 
@@ -710,7 +690,7 @@
                 </span>
 
                 <span>
-                    Permohonan Inventori Saya
+                    Rekod Pengambilan Saya
                 </span>
 
             </a>
@@ -1042,65 +1022,6 @@
 
                     <span>
                         Pengurusan Inventori
-                    </span>
-
-                </a>
-
-
-                <!-- INVENTORY REQUEST MANAGEMENT -->
-
-                <a
-                    href="<%= request.getContextPath() %>/inventory-request-admin"
-                    class="<%= inventoryRequestAdminActive ? "active" : "" %>"
-                >
-
-                    <span class="nav-icon">
-
-                        <svg viewBox="0 0 24 24">
-
-                            <rect
-                                x="5"
-                                y="3"
-                                width="14"
-                                height="18"
-                                rx="2"
-                            ></rect>
-
-                            <path d="M9 8h6"></path>
-                            <path d="M9 12h6"></path>
-                            <path d="M9 16h4"></path>
-
-                        </svg>
-
-                    </span>
-
-                    <span>
-                        Permohonan Inventori
-                    </span>
-
-                </a>
-
-
-                <!-- INVENTORY RETURN APPROVAL -->
-
-                <a
-                    href="<%= request.getContextPath() %>/inventory-return-admin"
-                    class="<%= inventoryReturnAdminActive ? "active" : "" %>"
-                >
-
-                    <span class="nav-icon">
-
-                        <svg viewBox="0 0 24 24">
-                            <path d="M20 7H9"></path>
-                            <path d="M12 4L9 7l3 3"></path>
-                            <path d="M4 17h11"></path>
-                            <path d="M12 14l3 3-3 3"></path>
-                        </svg>
-
-                    </span>
-
-                    <span>
-                        Kelulusan Pemulangan Inventori
                     </span>
 
                 </a>
@@ -1784,7 +1705,6 @@
     html body main .staff-page-header,
     html body main .holiday-page-header,
     html body main .inventory-admin-header,
-    html body main .inventory-request-admin-header,
     html body main .inventory-header,
     html body main .topbar {
 
@@ -1813,7 +1733,6 @@
         html body main .staff-page-header,
         html body main .holiday-page-header,
         html body main .inventory-admin-header,
-        html body main .inventory-request-admin-header,
         html body main .inventory-header,
         html body main .topbar {
 

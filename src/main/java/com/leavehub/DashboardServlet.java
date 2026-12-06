@@ -373,17 +373,6 @@ public class DashboardServlet extends HttpServlet {
                 0
             );
 
-            req.setAttribute(
-                "inventoryRequestCount",
-                0
-            );
-
-            req.setAttribute(
-                "pendingInventoryRequestCount",
-                0
-            );
-
-
             // =================================================
             // DEFAULT LEAVE LISTS
             // =================================================
@@ -1782,28 +1771,6 @@ public class DashboardServlet extends HttpServlet {
             queryCount(
                 con,
                 "SELECT COUNT(*) FROM inventory_items"
-            )
-        );
-
-
-        req.setAttribute(
-            "inventoryRequestCount",
-            queryCount(
-                con,
-                "SELECT COUNT(*) FROM inventory_requests"
-            )
-        );
-
-
-        req.setAttribute(
-            "pendingInventoryRequestCount",
-            queryCount(
-                con,
-                """
-                SELECT COUNT(*)
-                FROM inventory_requests
-                WHERE UPPER(TRIM(status)) = 'PENDING'
-                """
             )
         );
     }

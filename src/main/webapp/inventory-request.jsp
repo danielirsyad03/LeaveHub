@@ -205,7 +205,7 @@ if (item == null) {
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>Permohonan Inventori - PKB</title>
+    <title>Rekod Pengambilan Inventori - PKB</title>
 
     <link
         rel="stylesheet"
@@ -1163,10 +1163,10 @@ if (item == null) {
 
                 <div class="request-page-title">
 
-                    <h1>Permohonan Inventori</h1>
+                    <h1>Rekod Pengambilan Inventori</h1>
 
                     <p>
-                        Lengkapkan maklumat untuk memohon inventori syarikat.
+                        Rekod barang yang anda ambil daripada inventori syarikat.
                     </p>
 
                 </div>
@@ -1217,10 +1217,10 @@ if (item == null) {
 
                 <div class="request-card-header">
 
-                    <h2>Butiran Permohonan</h2>
+                    <h2>Butiran Pengambilan</h2>
 
                     <p>
-                        Semak barang yang dipilih sebelum menghantar permohonan.
+                        Semak barang yang dipilih sebelum merekodkan pengambilan.
                     </p>
 
                 </div>
@@ -1243,7 +1243,7 @@ if (item == null) {
                             <h3>Inventori Dipilih</h3>
 
                             <p>
-                                Maklumat inventori yang ingin dipohon
+                                Maklumat inventori yang akan diambil
                             </p>
 
                         </div>
@@ -1476,10 +1476,10 @@ if (item == null) {
 
                             <div>
 
-                                <h3>Maklumat Permohonan</h3>
+                                <h3>Maklumat Pengambilan</h3>
 
                                 <p>
-                                    Masukkan kuantiti yang ingin dimohon
+                                    Masukkan kuantiti yang anda ambil
                                 </p>
 
                             </div>
@@ -1498,7 +1498,7 @@ if (item == null) {
 
                                 <% if ("stock".equals(error)) { %>
 
-                                    Kuantiti yang dimohon melebihi stok yang tersedia.
+                                    Kuantiti pengambilan melebihi stok yang tersedia.
 
                                 <% } else if ("quantity".equals(error)) { %>
 
@@ -1506,11 +1506,11 @@ if (item == null) {
 
                                 <% } else if ("unavailable".equals(error)) { %>
 
-                                    Inventori ini tidak tersedia untuk permohonan.
+                                    Inventori ini tidak tersedia untuk diambil.
 
                                 <% } else { %>
 
-                                    Permohonan tidak dapat diproses.
+                                    Rekod pengambilan tidak dapat disimpan.
                                     Sila cuba semula.
 
                                 <% } %>
@@ -1528,7 +1528,7 @@ if (item == null) {
                                 for="quantity"
                                 class="form-label"
                             >
-                                Kuantiti
+                                Kuantiti Diambil
                                 <span class="required">*</span>
                             </label>
 
@@ -1574,7 +1574,7 @@ if (item == null) {
 
                             <div class="form-help">
 
-                                Maksimum yang boleh dimohon:
+                                Maksimum yang boleh diambil:
 
                                 <strong>
                                     <%= availableQuantity %>
@@ -1588,7 +1588,7 @@ if (item == null) {
 
                                 <div class="unavailable-message">
 
-                                    Barang ini tidak boleh dimohon pada masa ini
+                                    Barang ini tidak boleh diambil pada masa ini
                                     kerana stok tidak tersedia atau status barang
                                     tidak aktif.
 
@@ -1607,7 +1607,7 @@ if (item == null) {
                                 for="purpose"
                                 class="form-label"
                             >
-                                Tujuan Permohonan
+                                Tujuan Pengambilan
 
                                 <span class="optional">
                                     (Pilihan)
@@ -1657,7 +1657,7 @@ if (item == null) {
                             class="btn-submit"
                             <%= !canRequest ? "disabled" : "" %>
                         >
-                            Hantar Permohonan
+                            Rekod Pengambilan
                         </button>
 
                     </div>
@@ -1829,7 +1829,7 @@ if (item == null) {
                     event.preventDefault();
 
                     alert(
-                        "Kuantiti yang dimohon melebihi stok yang tersedia."
+                        "Kuantiti pengambilan melebihi stok yang tersedia."
                     );
 
                     quantityInput.value =

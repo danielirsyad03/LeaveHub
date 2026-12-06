@@ -267,6 +267,8 @@ List<Map<String, Object>> logs =
 
                  case "APPROVE_INVENTORY_REQUEST":
                      return "Lulus Permohonan Inventori";
+                 case "RECORD_INVENTORY_TAKE":
+                     return "Rekod Pengambilan Inventori";
 
                  case "REJECT_INVENTORY_REQUEST":
                      return "Tolak Permohonan Inventori";
@@ -354,31 +356,6 @@ List<Map<String, Object>> logs =
 
                  case "PRINT_STAFF_LIST":
                      return "Cetak Senarai Staf";
-
-                 case "ADD_STAFF_ACTIVITY":
-                 case "SAVE_STAFF_ACTIVITY":
-                     return "Tambah Aktiviti Staf";
-
-                 case "UPDATE_STAFF_ACTIVITY":
-                     return "Kemaskini Aktiviti Staf";
-
-                 case "UPDATE_LEAVE_APPROVER":
-                     return "Kemaskini Pegawai Semakan Cuti";
-
-                 case "UPDATE_STAFF_PERMISSIONS":
-                     return "Kemaskini Kebenaran Staf";
-
-                 case "UPDATE_UNIT_HEAD_SUPPORT":
-                     return "Kemaskini Kelayakan Sokongan Ketua Unit";
-
-                 case "UPDATE_STAFF_ROLE_ELIGIBILITY":
-                     return "Kemaskini Kelayakan Peranan Staf";
-
-                 case "DELETE_STAFF_ACTIVITY":
-                     return "Padam Aktiviti Staf";
-
-                 case "PRINT_STAFF_ACTIVITIES":
-                     return "Cetak Senarai Aktiviti Staf";
 
                  case "PRINT_INVENTORY_REQUEST":
                      return "Cetak Permohonan Inventori";
@@ -515,9 +492,6 @@ List<Map<String, Object>> logs =
 
                 case "STAFF_LIST":
                     return "Senarai Staf";
-
-                case "STAFF_ACTIVITY":
-                    return "Aktiviti Staf";
 
                 case "ANNOUNCEMENT":
                     return "Pengumuman";
@@ -1449,15 +1423,6 @@ List<Map<String, Object>> logs =
                                             log.get("action")
                                         );
 
-                                String descriptionValue =
-                                    log.get("description") == null
-                                        ? ""
-                                        : String.valueOf(log.get("description"));
-
-                                if ("DELETE_STAFF_ACTIVITY".equalsIgnoreCase(actionValue)) {
-                                    descriptionValue = "Aktiviti staf ID " + referenceId + " telah dipadam.";
-                                }
-
 
                                 // =================================
                                 // IP
@@ -1557,7 +1522,9 @@ List<Map<String, Object>> logs =
 
                         <td>
 
-                            <%= escapeHtml.apply(descriptionValue) %>
+                            <%= escapeHtml.apply(
+                                log.get("description")
+                            ) %>
 
 
                             <%

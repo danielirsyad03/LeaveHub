@@ -39,14 +39,11 @@
     String success = request.getParameter("success");
     String error = request.getParameter("error");
 
-    int totalRequests = 0;
-    int pendingRequests = 0;
-    int approvedRequests = 0;
-    int rejectedRequests = 0;
-    int cancelledRequests = 0;
+    int totalRecords = 0;
+    int recordedTakes = 0;
 
     if (requests != null) {
-        totalRequests = requests.size();
+        totalRecords = requests.size();
 
         for (Map<String, Object> requestItem : requests) {
 
@@ -55,14 +52,8 @@
                     ? ""
                     : String.valueOf(requestItem.get("status"));
 
-            if ("PENDING".equalsIgnoreCase(requestStatus)) {
-                pendingRequests++;
-            } else if ("APPROVED".equalsIgnoreCase(requestStatus)) {
-                approvedRequests++;
-            } else if ("REJECTED".equalsIgnoreCase(requestStatus)) {
-                rejectedRequests++;
-            } else if ("CANCELLED".equalsIgnoreCase(requestStatus)) {
-                cancelledRequests++;
+            if ("APPROVED".equalsIgnoreCase(requestStatus)) {
+                recordedTakes++;
             }
         }
     }
@@ -79,7 +70,7 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>Permohonan Inventori Saya - PKB</title>
+    <title>Rekod Pengambilan Inventori Saya - PKB</title>
 
     <link
         rel="stylesheet"
@@ -330,7 +321,7 @@
             display: grid;
 
             grid-template-columns:
-                repeat(4, minmax(0, 1fr));
+                repeat(2, minmax(0, 1fr));
 
             gap: 14px;
 
@@ -756,11 +747,6 @@
         }
 
 
-        .requests-table th:nth-child(8),
-        .requests-table td:nth-child(8) {
-            min-width: 235px;
-        }
-
 
         /* =========================================================
            ITEM
@@ -981,317 +967,6 @@
 
 
         /* =========================================================
-           INVENTORY RETURN
-           ========================================================= */
-
-        .return-panel {
-            min-width: 210px;
-        }
-
-        .return-progress {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
-
-        .return-progress-main {
-            color: #293345;
-            font-size: 11px;
-            font-weight: 700;
-        }
-
-        .return-progress-main strong {
-            color: #20744b;
-            font-size: 13px;
-        }
-
-        .return-progress-meta {
-            color: #7f8999;
-            font-size: 10px;
-            line-height: 1.4;
-        }
-
-        .return-pending {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            width: fit-content;
-            margin-top: 2px;
-            padding: 5px 7px;
-            border: 1px solid #efdfba;
-            border-radius: 7px;
-            background: #fff6e4;
-            color: #916713;
-            font-size: 9px;
-            font-weight: 700;
-        }
-
-        .return-complete {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            width: fit-content;
-            margin-top: 3px;
-            padding: 5px 7px;
-            border: 1px solid #d0ebdd;
-            border-radius: 7px;
-            background: #eaf8f1;
-            color: #20744b;
-            font-size: 9px;
-            font-weight: 700;
-        }
-
-        .return-button {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 34px;
-            margin-top: 8px;
-            padding: 7px 11px;
-            border: 1px solid #8d1f2d;
-            border-radius: 8px;
-            background: #ffffff;
-            color: #8d1f2d;
-            font-family: inherit;
-            font-size: 10px;
-            font-weight: 700;
-            cursor: pointer;
-            transition:
-                background 0.17s ease,
-                color 0.17s ease,
-                transform 0.17s ease;
-        }
-
-        .return-button:hover {
-            background: #8d1f2d;
-            color: #ffffff;
-            transform: translateY(-1px);
-        }
-
-        .return-not-applicable {
-            color: #a0a7b2;
-            font-size: 12px;
-        }
-
-
-        /* =========================================================
-           RETURN MODAL
-           ========================================================= */
-
-        .return-modal {
-            position: fixed;
-            inset: 0;
-            z-index: 99999;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            box-sizing: border-box;
-        }
-
-        .return-modal.open {
-            display: flex;
-        }
-
-        .return-modal-backdrop {
-            position: absolute;
-            inset: 0;
-            background: rgba(20, 27, 40, 0.48);
-            backdrop-filter: blur(2px);
-        }
-
-        .return-modal-card {
-            position: relative;
-            z-index: 1;
-            width: min(520px, 100%);
-            max-height: calc(100vh - 40px);
-            overflow-y: auto;
-            background: #ffffff;
-            border: 1px solid #e3e6eb;
-            border-radius: 16px;
-            box-shadow: 0 24px 70px rgba(21, 29, 43, 0.22);
-        }
-
-        .return-modal-header {
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 18px;
-            padding: 20px 22px;
-            border-bottom: 1px solid #eceef2;
-        }
-
-        .return-modal-header h3 {
-            margin: 0;
-            color: #172033;
-            font-size: 18px;
-            font-weight: 700;
-        }
-
-        .return-modal-header p {
-            margin: 5px 0 0;
-            color: #8992a2;
-            font-size: 11px;
-            line-height: 1.45;
-        }
-
-        .return-modal-close {
-            width: 34px;
-            height: 34px;
-            flex-shrink: 0;
-            border: 1px solid #e3e6eb;
-            border-radius: 9px;
-            background: #ffffff;
-            color: #68758a;
-            font-size: 19px;
-            line-height: 1;
-            cursor: pointer;
-        }
-
-        .return-modal-body {
-            padding: 20px 22px 22px;
-        }
-
-        .return-item-card {
-            margin-bottom: 17px;
-            padding: 13px 14px;
-            border: 1px solid #eee1e3;
-            border-radius: 11px;
-            background: #fffafb;
-        }
-
-        .return-item-card strong {
-            display: block;
-            color: #293345;
-            font-size: 13px;
-        }
-
-        .return-item-card span {
-            display: block;
-            margin-top: 4px;
-            color: #8c95a4;
-            font-size: 10px;
-        }
-
-        .return-stats {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 9px;
-            margin-bottom: 18px;
-        }
-
-        .return-stat {
-            padding: 11px 12px;
-            border: 1px solid #e7e9ef;
-            border-radius: 10px;
-            background: #fafbfc;
-        }
-
-        .return-stat span {
-            display: block;
-            color: #8992a2;
-            font-size: 9px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.25px;
-        }
-
-        .return-stat strong {
-            display: block;
-            margin-top: 5px;
-            color: #293345;
-            font-size: 14px;
-            font-weight: 800;
-        }
-
-        .return-field {
-            margin-top: 14px;
-        }
-
-        .return-field label {
-            display: block;
-            margin-bottom: 6px;
-            color: #4c5668;
-            font-size: 11px;
-            font-weight: 700;
-        }
-
-        .return-field input,
-        .return-field textarea {
-            width: 100%;
-            box-sizing: border-box;
-            border: 1px solid #dfe3e9;
-            border-radius: 9px;
-            background: #ffffff;
-            color: #333d50;
-            font-family: inherit;
-            font-size: 12px;
-            outline: none;
-        }
-
-        .return-field input {
-            height: 42px;
-            padding: 0 12px;
-        }
-
-        .return-field textarea {
-            min-height: 90px;
-            padding: 11px 12px;
-            resize: vertical;
-        }
-
-        .return-field input:focus,
-        .return-field textarea:focus {
-            border-color: #a84754;
-            box-shadow: 0 0 0 3px rgba(141, 31, 45, 0.08);
-        }
-
-        .return-help {
-            margin-top: 6px;
-            color: #929aa8;
-            font-size: 10px;
-            line-height: 1.4;
-        }
-
-        .return-modal-actions {
-            display: flex;
-            justify-content: flex-end;
-            gap: 9px;
-            margin-top: 20px;
-        }
-
-        .return-cancel-button,
-        .return-submit-button {
-            min-height: 39px;
-            padding: 8px 14px;
-            border-radius: 9px;
-            font-family: inherit;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        .return-cancel-button {
-            border: 1px solid #dfe3e9;
-            background: #ffffff;
-            color: #626d7f;
-        }
-
-        .return-submit-button {
-            border: 1px solid #8d1f2d;
-            background: #8d1f2d;
-            color: #ffffff;
-        }
-
-        .return-submit-button:hover {
-            background: #701722;
-        }
-
-        body.return-modal-open {
-            overflow: hidden;
-        }
-
-        /* =========================================================
            EMPTY STATE
            ========================================================= */
 
@@ -1454,12 +1129,6 @@
             width: 12%;
         }
 
-        /* Pemulangan */
-        .requests-table th:nth-child(8),
-        .requests-table td:nth-child(8) {
-            width: 17%;
-        }
-
         .request-item-name {
             font-size: 11px;
         }
@@ -1474,40 +1143,6 @@
         .quantity-badge,
         .status-badge {
             white-space: nowrap;
-        }
-
-        .return-panel {
-            min-width: 0 !important;
-            width: 100%;
-        }
-
-        .return-progress-main {
-            font-size: 9px;
-            line-height: 1.35;
-        }
-
-        .return-progress-main strong {
-            font-size: 11px;
-        }
-
-        .return-progress-meta {
-            font-size: 8px;
-            line-height: 1.35;
-        }
-
-        .return-button {
-            width: 100%;
-            min-height: 31px;
-            padding: 6px 5px;
-            font-size: 9px;
-            white-space: normal;
-        }
-
-        .return-pending,
-        .return-complete {
-            max-width: 100%;
-            white-space: normal;
-            font-size: 8px;
         }
 
         @media (max-width: 1100px) {
@@ -1592,20 +1227,6 @@
 
         @media (max-width: 480px) {
 
-            .return-stats {
-                grid-template-columns: 1fr;
-            }
-
-            .return-modal {
-                padding: 12px;
-            }
-
-            .return-modal-header,
-            .return-modal-body {
-                padding-left: 16px;
-                padding-right: 16px;
-            }
-
             .inventory-requests-title h1 {
                 font-size: 24px;
             }
@@ -1632,170 +1253,7 @@
 
         }
 
-    
-        /* =========================================================
-   MOBILE LAYOUT MATCHING THE LEAVE APPLICATIONS PAGE
-   ========================================================= */
-@media (max-width: 480px) {
-    .inventory-requests-header {
-        position: relative;
-        display: block;
-        min-height: 44px;
-        margin-bottom: 14px;
-    }
-    .inventory-requests-title {
-        min-width: 0;
-        padding-right: 104px;
-    }
-    .inventory-header-actions {
-        position: absolute;
-        top: 0;
-        right: 0;
-        z-index: 2;
-        width: max-content;
-        gap: 7px;
-    }
-    .inventory-notification-button { width: 40px; height: 40px; }
-    .inventory-user-chip { min-width: 0; flex: 0 0 auto; padding: 5px; }
-    .inventory-user-avatar { width: 30px; height: 30px; flex: 0 0 30px; }
-    .inventory-user-info { display: none; }
-    .inventory-requests-title h1 { font-size: 21px; line-height: 1.25; }
-    .inventory-requests-title p { font-size: 12px; line-height: 1.4; }
-
-    .request-summary {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 9px;
-        margin-bottom: 14px;
-    }
-    .request-summary-card {
-        min-width: 0;
-        min-height: 68px;
-        padding: 11px 12px;
-        border-radius: 11px;
-    }
-    .request-summary-card span { font-size: 9px; line-height: 1.35; }
-    .request-summary-card strong { margin-top: 5px; font-size: 20px; line-height: 1.1; }
-    .request-summary-card small { display: none; }
-
-    .requests-shell { overflow: hidden; border-radius: 12px; }
-    .requests-shell-header { padding: 13px 14px; }
-    .requests-shell-title h2 { font-size: 16px; }
-    .requests-shell-title p { font-size: 11px; line-height: 1.4; }
-    .requests-search { width: 100%; }
-    .requests-search input { min-height: 38px; font-size: 12px; }
-    .requests-toolbar {
-        align-items: stretch;
-        flex-direction: column;
-        gap: 8px;
-        padding: 10px 14px;
-    }
-    .new-inventory-request { width: 100%; min-height: 38px; font-size: 11px; }
-    .requests-count { font-size: 11px; }
-
-    .requests-table-wrapper {
-        display: block;
-        width: 100%;
-        max-width: 100%;
-        overflow-x: hidden;
-        overflow-y: visible;
-        scrollbar-width: none;
-        -ms-overflow-style: none;
-    }
-    .requests-table-wrapper::-webkit-scrollbar { display: none; }
-    .requests-table {
-        display: block;
-        width: 100%;
-        min-width: 0;
-        max-width: 100%;
-        table-layout: auto;
-        border-collapse: separate;
-        border-spacing: 0;
-    }
-    .requests-table thead { display: none; }
-    .requests-table tbody { display: block; width: 100%; }
-    .requests-table tbody tr.request-data-row {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 7px 8px;
-        width: auto;
-        min-width: 0;
-        height: auto;
-        min-height: 0;
-        margin: 0 10px 8px;
-        padding: 11px 12px;
-        border: 1px solid #e7eaf0;
-        border-radius: 11px;
-        background: #fff;
-        box-shadow: 0 3px 10px rgba(27, 36, 53, .035);
-        box-sizing: border-box;
-    }
-    .requests-table tbody tr.request-data-row td {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 3px;
-        width: auto;
-        min-width: 0;
-        height: auto;
-        padding: 7px 8px;
-        border: 1px solid #eef0f4;
-        border-radius: 8px;
-        background: #fcfcfd;
-        font-size: 11px;
-        line-height: 1.4;
-        text-align: left;
-        white-space: normal;
-        overflow-wrap: anywhere;
-        box-sizing: border-box;
-    }
-    .requests-table tbody tr.request-data-row td::before {
-        color: #8790a0;
-        font-size: 9px;
-        font-weight: 700;
-        line-height: 1.3;
-        text-transform: uppercase;
-    }
-    .requests-table tbody tr.request-data-row td:nth-child(1) { order: 1; grid-column: 1 / -1; }
-    .requests-table tbody tr.request-data-row td:nth-child(2) { order: 2; }
-    .requests-table tbody tr.request-data-row td:nth-child(3) { order: 3; }
-    .requests-table tbody tr.request-data-row td:nth-child(4) { order: 4; }
-    .requests-table tbody tr.request-data-row td:nth-child(5) { order: 5; }
-    .requests-table tbody tr.request-data-row td:nth-child(6) { order: 6; }
-    .requests-table tbody tr.request-data-row td:nth-child(7) { order: 7; }
-    .requests-table tbody tr.request-data-row td:nth-child(8) { order: 8; grid-column: 1 / -1; }
-    .requests-table tbody tr.request-data-row td:nth-child(1)::before { content: "Barang"; }
-    .requests-table tbody tr.request-data-row td:nth-child(2)::before { content: "Kategori"; }
-    .requests-table tbody tr.request-data-row td:nth-child(3)::before { content: "Kuantiti"; }
-    .requests-table tbody tr.request-data-row td:nth-child(4)::before { content: "Tujuan"; }
-    .requests-table tbody tr.request-data-row td:nth-child(5)::before { content: "Tarikh Permohonan"; }
-    .requests-table tbody tr.request-data-row td:nth-child(6)::before { content: "Status"; }
-    .requests-table tbody tr.request-data-row td:nth-child(7)::before { content: "Catatan"; }
-    .requests-table tbody tr.request-data-row td:nth-child(8)::before { content: "Pemulangan"; }
-    .request-item-name { min-width: 0; }
-    .request-item-name strong { font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
-    .request-item-name small,
-    .request-date,
-    .request-purpose,
-    .request-remarks { font-size: 10px; line-height: 1.35; }
-    .request-status { max-width: 100%; padding: 4px 7px; font-size: 9px; white-space: normal; }
-    .return-panel { width: 100%; min-width: 0; }
-    .requests-table tbody tr:not(.request-data-row) td[colspan] {
-        display: block;
-        width: 100%;
-        box-sizing: border-box;
-    }
-}
-
-@media (max-width: 360px) {
-    .inventory-requests-title { padding-right: 96px; }
-    .inventory-header-actions { gap: 5px; }
-    .inventory-notification-button { width: 36px; height: 36px; }
-    .inventory-user-avatar { width: 28px; height: 28px; flex-basis: 28px; }
-    .request-summary { gap: 7px; }
-    .request-summary-card { padding: 9px 10px; }
-    .requests-table tbody tr.request-data-row { margin-right: 7px; margin-left: 7px; padding: 9px; }
-}
-</style>
+    </style>
 </head>
 
 
@@ -1819,11 +1277,11 @@
                 <div class="inventory-requests-title">
 
                     <h1>
-                        Permohonan Inventori Saya
+                        Rekod Pengambilan Inventori Saya
                     </h1>
 
                     <p>
-                        Lihat dan semak status permohonan inventori anda
+                        Semak sejarah barang inventori yang telah anda ambil
                     </p>
 
                 </div>
@@ -1833,7 +1291,24 @@
 
                     <!-- NOTIFICATION -->
 
-                    <jsp:include page="/includes/notification-bell.jsp" />
+                    <a
+                        href="<%= request.getContextPath() %>/notifications"
+                        class="inventory-notification-button"
+                        title="Notifikasi"
+                        aria-label="Notifikasi"
+                    >
+
+                        <svg viewBox="0 0 24 24">
+                            <path
+                                d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"
+                            ></path>
+
+                            <path
+                                d="M10 21h4"
+                            ></path>
+                        </svg>
+
+                    </a>
 
 
                     <!-- USER -->
@@ -1923,7 +1398,7 @@
                     if ("stock".equalsIgnoreCase(error)) {
 
                         errorMessage =
-                            "Kuantiti yang dimohon melebihi stok yang tersedia.";
+                            "Kuantiti pengambilan melebihi stok yang tersedia.";
 
                     } else if (
                         "quantity".equalsIgnoreCase(error)
@@ -1931,34 +1406,6 @@
 
                         errorMessage =
                             "Kuantiti yang dimasukkan tidak sah.";
-
-                    } else if (
-                        "return_quantity".equalsIgnoreCase(error)
-                    ) {
-
-                        errorMessage =
-                            "Kuantiti pemulangan tidak sah.";
-
-                    } else if (
-                        "return_pending".equalsIgnoreCase(error)
-                    ) {
-
-                        errorMessage =
-                            "Permohonan pemulangan bagi barang ini sedang menunggu tindakan HR.";
-
-                    } else if (
-                        "return_not_allowed".equalsIgnoreCase(error)
-                    ) {
-
-                        errorMessage =
-                            "Barang ini tidak boleh dipulangkan.";
-
-                    } else if (
-                        "request_not_found".equalsIgnoreCase(error)
-                    ) {
-
-                        errorMessage =
-                            "Maklumat permohonan inventori tidak dijumpai.";
 
                     } else {
 
@@ -1995,7 +1442,7 @@
                 ) {
 
                     /*
-                     * Permohonan inventori baharu.
+                     * Rekod pengambilan inventori baharu.
                      *
                      * Support kedua-dua parameter:
                      * ?success=requested
@@ -2008,29 +1455,7 @@
                     ) {
 
                         successMessage =
-                            "Permohonan inventori berjaya dihantar.";
-
-                    } else if (
-                        "cancelled".equalsIgnoreCase(success)
-                    ) {
-
-                        successMessage =
-                            "Permohonan inventori berjaya dibatalkan.";
-
-                    } else if (
-                        "return_requested".equalsIgnoreCase(success) ||
-                        "return-requested".equalsIgnoreCase(success)
-                    ) {
-
-                        successMessage =
-                            "Permohonan pemulangan inventori berjaya dihantar untuk pengesahan HR.";
-
-                    } else if (
-                        "returned".equalsIgnoreCase(success)
-                    ) {
-
-                        successMessage =
-                            "Pemulangan inventori berjaya direkodkan.";
+                            "Pengambilan inventori berjaya direkodkan dan stok telah dikemas kini.";
 
                     } else {
 
@@ -2038,13 +1463,12 @@
                          * Jangan paparkan raw parameter seperti:
                          * requested
                          * submitted
-                         * return_requested
                          *
                          * Gunakan mesej umum jika parameter tidak dikenali.
                          */
 
                         successMessage =
-                            "Permohonan inventori berjaya dihantar.";
+                            "Pengambilan inventori berjaya direkodkan.";
                     }
                 }
 
@@ -2074,69 +1498,41 @@
                 <div class="request-summary-card">
 
                     <span>
-                        Jumlah Permohonan
+                        Jumlah Rekod
                     </span>
 
                     <strong>
-                        <%= totalRequests %>
+                        <%= totalRecords %>
                     </strong>
 
                     <small>
-                        Semua permohonan inventori
+                        Semua pengambilan inventori
                     </small>
 
                 </div>
+
+
+
 
 
                 <div class="request-summary-card">
 
                     <span>
-                        Menunggu Tindakan
+                        Direkodkan
                     </span>
 
                     <strong>
-                        <%= pendingRequests %>
+                        <%= recordedTakes %>
                     </strong>
 
                     <small>
-                        Sedang diproses
+                        Pengambilan telah direkodkan
                     </small>
 
                 </div>
 
 
-                <div class="request-summary-card">
 
-                    <span>
-                        Diluluskan
-                    </span>
-
-                    <strong>
-                        <%= approvedRequests %>
-                    </strong>
-
-                    <small>
-                        Permohonan diluluskan
-                    </small>
-
-                </div>
-
-
-                <div class="request-summary-card">
-
-                    <span>
-                        Ditolak
-                    </span>
-
-                    <strong>
-                        <%= rejectedRequests %>
-                    </strong>
-
-                    <small>
-                        Permohonan tidak diluluskan
-                    </small>
-
-                </div>
 
             </div>
 
@@ -2155,11 +1551,11 @@
                     <div class="requests-shell-title">
 
                         <h2>
-                            Senarai Permohonan Inventori
+                            Senarai Pengambilan Inventori
                         </h2>
 
                         <p>
-                            Jejaki status barang inventori yang telah anda mohon.
+                            Jejaki barang inventori yang telah anda ambil.
                         </p>
 
                     </div>
@@ -2206,7 +1602,7 @@
                         Memaparkan
 
                         <strong id="visibleRequestCount">
-                            <%= totalRequests %>
+                            <%= totalRecords %>
                         </strong>
 
                         permohonan
@@ -2218,7 +1614,7 @@
                         href="<%= request.getContextPath() %>/inventory"
                         class="new-inventory-request"
                     >
-                        + Permohonan Baharu
+                        + Rekod Pengambilan
                     </a>
 
                 </div>
@@ -2244,13 +1640,13 @@
 
                                 <th>Tujuan</th>
 
-                                <th>Tarikh Permohonan</th>
+                                <th>Tarikh Pengambilan</th>
 
                                 <th>Status</th>
 
                                 <th>Catatan</th>
 
-                                <th>Pemulangan</th>
+                                
 
                             </tr>
 
@@ -2302,7 +1698,7 @@
                                     ) {
 
                                         statusDisplay =
-                                            "Diluluskan";
+                                            "Direkodkan";
 
                                     } else if (
                                         "REJECTED".equalsIgnoreCase(
@@ -2416,50 +1812,7 @@
                                     }
 
 
-                                    int requestId =
-                                        item.get("id") instanceof Number
-                                            ? ((Number) item.get("id")).intValue()
-                                            : 0;
 
-                                    int approvedQuantity =
-                                        item.get("quantity") instanceof Number
-                                            ? ((Number) item.get("quantity")).intValue()
-                                            : 0;
-
-                                    int returnedQuantity =
-                                        item.get("returned_quantity") instanceof Number
-                                            ? ((Number) item.get("returned_quantity")).intValue()
-                                            : 0;
-
-                                    int pendingReturnQuantity =
-                                        item.get("pending_return_quantity") instanceof Number
-                                            ? ((Number) item.get("pending_return_quantity")).intValue()
-                                            : 0;
-
-                                    int remainingQuantity =
-                                        item.get("remaining_quantity") instanceof Number
-                                            ? ((Number) item.get("remaining_quantity")).intValue()
-                                            : 0;
-
-                                    boolean canReturn =
-                                        Boolean.TRUE.equals(
-                                            item.get("can_return")
-                                        );
-
-                                    boolean hasPendingReturn =
-                                        Boolean.TRUE.equals(
-                                            item.get("has_pending_return")
-                                        );
-
-                                    boolean fullyReturned =
-                                        Boolean.TRUE.equals(
-                                            item.get("fully_returned")
-                                        );
-
-                                    boolean partiallyReturned =
-                                        Boolean.TRUE.equals(
-                                            item.get("partially_returned")
-                                        );
                         %>
 
 
@@ -2631,128 +1984,7 @@
                                 </td>
 
 
-                                <!-- RETURN -->
-
-                                <td>
-
-                                    <%
-                                        if (
-                                            "APPROVED".equalsIgnoreCase(
-                                                status
-                                            )
-                                        ) {
-                                    %>
-
-                                        <div class="return-panel">
-
-                                            <div class="return-progress">
-
-                                                <div class="return-progress-main">
-
-                                                    <strong>
-                                                        <%= returnedQuantity %>
-                                                    </strong>
-
-                                                    /
-                                                    <%= approvedQuantity %>
-                                                    <%= htmlEscape(itemUnit) %>
-
-                                                    dipulangkan
-
-                                                </div>
-
-
-                                                <div class="return-progress-meta">
-
-                                                    Baki boleh dipulangkan:
-                                                    <strong>
-                                                        <%= remainingQuantity %>
-                                                        <%= htmlEscape(itemUnit) %>
-                                                    </strong>
-
-                                                </div>
-
-
-                                                <%
-                                                    if (
-                                                        hasPendingReturn
-                                                    ) {
-                                                %>
-
-                                                    <span class="return-pending">
-
-                                                        Menunggu HR:
-                                                        <%= pendingReturnQuantity %>
-                                                        <%= htmlEscape(itemUnit) %>
-
-                                                    </span>
-
-                                                <%
-                                                    }
-                                                %>
-
-
-                                                <%
-                                                    if (
-                                                        fullyReturned
-                                                    ) {
-                                                %>
-
-                                                    <span class="return-complete">
-                                                        ✓ Dipulangkan Sepenuhnya
-                                                    </span>
-
-                                                <%
-                                                    }
-                                                %>
-
-                                            </div>
-
-
-                                            <%
-                                                if (canReturn) {
-                                            %>
-
-                                                <button
-                                                    type="button"
-                                                    class="return-button"
-                                                    onclick="openReturnModal(this)"
-                                                    data-request-id="<%= requestId %>"
-                                                    data-item-name="<%= htmlEscape(itemName) %>"
-                                                    data-item-code="<%= htmlEscape(itemCode) %>"
-                                                    data-unit="<%= htmlEscape(itemUnit) %>"
-                                                    data-approved="<%= approvedQuantity %>"
-                                                    data-returned="<%= returnedQuantity %>"
-                                                    data-pending="<%= pendingReturnQuantity %>"
-                                                    data-remaining="<%= remainingQuantity %>"
-                                                >
-
-                                                    <%= partiallyReturned || hasPendingReturn
-                                                        ? "Pulangkan Baki"
-                                                        : "Pulangkan Barang"
-                                                    %>
-
-                                                </button>
-
-                                            <%
-                                                }
-                                            %>
-
-                                        </div>
-
-                                    <%
-                                        } else {
-                                    %>
-
-                                        <span class="return-not-applicable">
-                                            —
-                                        </span>
-
-                                    <%
-                                        }
-                                    %>
-
-                                </td>
+                                
 
                             </tr>
 
@@ -2769,7 +2001,7 @@
                             <tr>
 
                                 <td
-                                    colspan="8"
+                                    colspan="7"
                                     class="request-empty"
                                 >
 
@@ -2778,11 +2010,11 @@
                                     </div>
 
                                     <strong>
-                                        Tiada Permohonan Inventori
+                                        Tiada Rekod Pengambilan Inventori
                                     </strong>
 
                                     <p>
-                                        Anda belum membuat sebarang permohonan inventori.
+                                        Anda belum merekodkan sebarang pengambilan inventori.
                                     </p>
 
                                     <a
@@ -2835,458 +2067,7 @@
 </div>
 
 
-<!-- =========================================================
-     RETURN INVENTORY MODAL
-     ========================================================= -->
-
-<div
-    class="return-modal"
-    id="returnInventoryModal"
-    aria-hidden="true"
->
-
-    <div
-        class="return-modal-backdrop"
-        onclick="closeReturnModal()"
-    ></div>
-
-
-    <div
-        class="return-modal-card"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="returnModalTitle"
-    >
-
-        <div class="return-modal-header">
-
-            <div>
-
-                <h3 id="returnModalTitle">
-                    Pulangkan Inventori
-                </h3>
-
-                <p>
-                    Hantar maklumat pemulangan untuk pengesahan HR.
-                </p>
-
-            </div>
-
-
-            <button
-                type="button"
-                class="return-modal-close"
-                onclick="closeReturnModal()"
-                aria-label="Tutup"
-            >
-                ×
-            </button>
-
-        </div>
-
-
-        <form
-            method="post"
-            action="<%= request.getContextPath() %>/inventory-return"
-            id="returnInventoryForm"
-        >
-
-            <div class="return-modal-body">
-
-                <input
-                    type="hidden"
-                    name="requestId"
-                    id="returnRequestId"
-                >
-
-
-                <div class="return-item-card">
-
-                    <strong id="returnItemName">
-                        -
-                    </strong>
-
-                    <span id="returnItemCode">
-                        Kod: -
-                    </span>
-
-                </div>
-
-
-                <div class="return-stats">
-
-                    <div class="return-stat">
-
-                        <span>
-                            Kuantiti Diluluskan
-                        </span>
-
-                        <strong id="returnApproved">
-                            -
-                        </strong>
-
-                    </div>
-
-
-                    <div class="return-stat">
-
-                        <span>
-                            Telah Dipulangkan
-                        </span>
-
-                        <strong id="returnReturned">
-                            -
-                        </strong>
-
-                    </div>
-
-
-                    <div class="return-stat">
-
-                        <span>
-                            Menunggu HR
-                        </span>
-
-                        <strong id="returnPending">
-                            -
-                        </strong>
-
-                    </div>
-
-
-                    <div class="return-stat">
-
-                        <span>
-                            Baki Boleh Dipulangkan
-                        </span>
-
-                        <strong id="returnRemaining">
-                            -
-                        </strong>
-
-                    </div>
-
-                </div>
-
-
-                <div class="return-field">
-
-                    <label for="returnQuantity">
-                        Kuantiti Dipulangkan
-                    </label>
-
-                    <input
-                        type="number"
-                        name="quantity"
-                        id="returnQuantity"
-                        min="1"
-                        step="1"
-                        required
-                    >
-
-                    <div
-                        class="return-help"
-                        id="returnQuantityHelp"
-                    >
-                        Masukkan kuantiti barang yang hendak dipulangkan.
-                    </div>
-
-                </div>
-
-
-                <div class="return-field">
-
-                    <label for="returnRemarks">
-                        Catatan
-                        <span style="font-weight:400;color:#929aa8;">
-                            (Pilihan)
-                        </span>
-                    </label>
-
-                    <textarea
-                        name="remarks"
-                        id="returnRemarks"
-                        maxlength="500"
-                        placeholder="Contoh: Baki barang tidak digunakan."
-                    ></textarea>
-
-                </div>
-
-
-                <div class="return-modal-actions">
-
-                    <button
-                        type="button"
-                        class="return-cancel-button"
-                        onclick="closeReturnModal()"
-                    >
-                        Batal
-                    </button>
-
-
-                    <button
-                        type="submit"
-                        class="return-submit-button"
-                    >
-                        Hantar Pemulangan
-                    </button>
-
-                </div>
-
-            </div>
-
-        </form>
-
-    </div>
-
-</div>
-
-
 <script>
-
-    function openReturnModal(button) {
-
-        const modal =
-            document.getElementById(
-                "returnInventoryModal"
-            );
-
-        if (!modal || !button) {
-            return;
-        }
-
-
-        const requestId =
-            button.dataset.requestId || "";
-
-        const itemName =
-            button.dataset.itemName || "-";
-
-        const itemCode =
-            button.dataset.itemCode || "-";
-
-        const unit =
-            button.dataset.unit || "Unit";
-
-        const approved =
-            parseInt(
-                button.dataset.approved || "0",
-                10
-            );
-
-        const returned =
-            parseInt(
-                button.dataset.returned || "0",
-                10
-            );
-
-        const pending =
-            parseInt(
-                button.dataset.pending || "0",
-                10
-            );
-
-        const remaining =
-            parseInt(
-                button.dataset.remaining || "0",
-                10
-            );
-
-
-        document.getElementById(
-            "returnRequestId"
-        ).value = requestId;
-
-
-        document.getElementById(
-            "returnItemName"
-        ).textContent = itemName;
-
-
-        document.getElementById(
-            "returnItemCode"
-        ).textContent =
-            "Kod: " + itemCode;
-
-
-        document.getElementById(
-            "returnApproved"
-        ).textContent =
-            approved + " " + unit;
-
-
-        document.getElementById(
-            "returnReturned"
-        ).textContent =
-            returned + " " + unit;
-
-
-        document.getElementById(
-            "returnPending"
-        ).textContent =
-            pending + " " + unit;
-
-
-        document.getElementById(
-            "returnRemaining"
-        ).textContent =
-            remaining + " " + unit;
-
-
-        const quantityInput =
-            document.getElementById(
-                "returnQuantity"
-            );
-
-
-        quantityInput.value =
-            remaining > 0
-                ? 1
-                : 0;
-
-
-        quantityInput.max =
-            remaining;
-
-
-        document.getElementById(
-            "returnQuantityHelp"
-        ).textContent =
-            "Maksimum "
-            +
-            remaining
-            +
-            " "
-            +
-            unit
-            +
-            " boleh dihantar untuk pemulangan.";
-
-
-        document.getElementById(
-            "returnRemarks"
-        ).value = "";
-
-
-        modal.classList.add(
-            "open"
-        );
-
-
-        modal.setAttribute(
-            "aria-hidden",
-            "false"
-        );
-
-
-        document.body.classList.add(
-            "return-modal-open"
-        );
-
-
-        setTimeout(function() {
-
-            quantityInput.focus();
-
-        }, 50);
-    }
-
-
-    function closeReturnModal() {
-
-        const modal =
-            document.getElementById(
-                "returnInventoryModal"
-            );
-
-
-        if (!modal) {
-            return;
-        }
-
-
-        modal.classList.remove(
-            "open"
-        );
-
-
-        modal.setAttribute(
-            "aria-hidden",
-            "true"
-        );
-
-
-        document.body.classList.remove(
-            "return-modal-open"
-        );
-    }
-
-
-    document.addEventListener(
-        "keydown",
-        function(event) {
-
-            if (event.key === "Escape") {
-                closeReturnModal();
-            }
-        }
-    );
-
-
-    const returnInventoryForm =
-        document.getElementById(
-            "returnInventoryForm"
-        );
-
-
-    if (returnInventoryForm) {
-
-        returnInventoryForm.addEventListener(
-            "submit",
-            function(event) {
-
-                const quantityInput =
-                    document.getElementById(
-                        "returnQuantity"
-                    );
-
-
-                const quantity =
-                    parseInt(
-                        quantityInput.value || "0",
-                        10
-                    );
-
-
-                const maximum =
-                    parseInt(
-                        quantityInput.max || "0",
-                        10
-                    );
-
-
-                if (
-                    quantity < 1
-                    ||
-                    quantity > maximum
-                ) {
-
-                    event.preventDefault();
-
-                    alert(
-                        "Kuantiti pemulangan mestilah antara 1 hingga "
-                        +
-                        maximum
-                        +
-                        "."
-                    );
-
-                    quantityInput.focus();
-                }
-            }
-        );
-    }
-
 
     function searchRequests() {
 

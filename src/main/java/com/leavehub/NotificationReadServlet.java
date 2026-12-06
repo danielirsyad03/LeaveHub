@@ -408,20 +408,9 @@ public class NotificationReadServlet extends HttpServlet {
             )
         ) {
 
-            if ("HR".equals(role)) {
-
-                response.sendRedirect(
-                    request.getContextPath()
-                    + "/inventory-request-admin"
-                );
-
-            } else {
-
-                response.sendRedirect(
-                    request.getContextPath()
-                    + "/inventory-requests"
-                );
-            }
+            response.sendRedirect(
+                request.getContextPath() + "/inventory-requests"
+            );
 
             return;
         }

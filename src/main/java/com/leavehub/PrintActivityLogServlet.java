@@ -1489,12 +1489,8 @@ public class PrintActivityLogServlet extends HttpServlet {
                             );
 
 
-                    String logAction =
-                            actionLabel(
-                                rs.getString(
-                                    "action"
-                                )
-                            );
+                    String actionCode = safe(rs.getString("action"));
+                    String logAction = actionLabel(actionCode);
 
 
                     String description =
@@ -1524,6 +1520,16 @@ public class PrintActivityLogServlet extends HttpServlet {
                                     "reference_id"
                                 )
                             );
+
+                    // Localize legacy staff activity descriptions already stored in English.
+                    if ("DELETE_STAFF_ACTIVITY".equalsIgnoreCase(actionCode)) {
+                        description = "Aktiviti staf ID "
+                                + (referenceId.isBlank() ? "—" : referenceId)
+                                + " telah dipadam.";
+                    } else if ("SAVE_STAFF_ACTIVITY".equalsIgnoreCase(actionCode)
+                            && description.startsWith("Saved staff activity:")) {
+                        description = "Rekod aktiviti staf telah disimpan.";
+                    }
 
 
                     String ipAddress =
@@ -2161,6 +2167,31 @@ public class PrintActivityLogServlet extends HttpServlet {
             case "PRINT_STAFF_LIST":
                 return "Cetak Senarai Staf";
 
+            case "ADD_STAFF_ACTIVITY":
+            case "SAVE_STAFF_ACTIVITY":
+                return "Tambah Aktiviti Staf";
+
+            case "UPDATE_STAFF_ACTIVITY":
+                return "Kemaskini Aktiviti Staf";
+
+            case "UPDATE_LEAVE_APPROVER":
+                return "Kemaskini Pegawai Semakan Cuti";
+
+            case "UPDATE_STAFF_PERMISSIONS":
+                return "Kemaskini Kebenaran Staf";
+
+            case "UPDATE_UNIT_HEAD_SUPPORT":
+                return "Kemaskini Kelayakan Sokongan Ketua Unit";
+
+            case "UPDATE_STAFF_ROLE_ELIGIBILITY":
+                return "Kemaskini Kelayakan Peranan Staf";
+
+            case "DELETE_STAFF_ACTIVITY":
+                return "Padam Aktiviti Staf";
+
+            case "PRINT_STAFF_ACTIVITIES":
+                return "Cetak Senarai Aktiviti Staf";
+
             case "PRINT_INVENTORY_LIST":
                 return "Cetak Senarai Inventori";
 
@@ -2246,6 +2277,9 @@ public class PrintActivityLogServlet extends HttpServlet {
 
             case "STAFF_LIST":
                 return "Senarai Staf";
+
+            case "STAFF_ACTIVITY":
+                return "Aktiviti Staf";
 
 
             // =================================================

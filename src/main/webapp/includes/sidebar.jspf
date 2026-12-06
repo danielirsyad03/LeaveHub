@@ -130,6 +130,8 @@
             sidebarCurrentPath
         );
 
+    boolean staffActivitiesActive = "/staff-activities".equals(sidebarCurrentPath);
+
 
     boolean applyActive =
         "/apply".equals(
@@ -464,6 +466,12 @@
                     Kehadiran
                 </span>
 
+            </a>
+
+            <a href="<%= request.getContextPath() %>/staff-activities"
+               class="<%= staffActivitiesActive ? "active" : "" %>">
+                <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"></path><circle cx="3.5" cy="6" r=".7"></circle><circle cx="3.5" cy="12" r=".7"></circle><circle cx="3.5" cy="18" r=".7"></circle></svg></span>
+                <span><%= sidebarIsHR ? "Aktiviti Staf" : "Aktiviti Saya" %></span>
             </a>
 
 

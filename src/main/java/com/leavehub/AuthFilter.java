@@ -25,6 +25,7 @@ import java.sql.SQLException;
         // =====================================================
 
         "/dashboard",
+        "/staff-activities",
         "/apply",
         "/applications",
         "/calendar",
@@ -56,6 +57,7 @@ import java.sql.SQLException;
         "/print-leave-list",
         "/print-inventory-list",
         "/print-inventory-request-list",
+        "/print-staff-activities",
 
 
         // =====================================================
@@ -418,6 +420,8 @@ public class AuthFilter implements Filter {
             "/print-inventory-list".equals(path)
             ||
             "/print-inventory-request-list".equals(path)
+            ||
+            "/print-staff-activities".equals(path)
         ) {
 
             if (!isHR) {

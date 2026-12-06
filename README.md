@@ -1,187 +1,66 @@
-# LeaveHub – PKB Staff Management & Corporate Leave Management System
+# LeaveHub
 
-LeaveHub is a web-based staff management and corporate leave management system developed for Permodalan Kedah Berhad (PKB).
+LeaveHub is a Java web application for staff management and corporate leave administration at Permodalan Kedah Berhad (PKB).
 
-The system is designed to centralise employee leave applications, attendance records, medical and dental benefits, inventory management, company announcements, events and other administrative operations.
-
-## 1. Technologies Used
+## Technology stack
 
 - Java 17
-- JSP (JavaServer Pages)
-- Java Servlets (Jakarta Servlet 6.0)
-- MySQL Database
-- MySQL Connector/J 9.0.0
+- JSP and Jakarta Servlet 6.0
 - Apache Tomcat 10.1
-- HTML, CSS and JavaScript
-- Bootstrap
+- MySQL Connector/J 9.0.0
+- MySQL 8+
 - Maven
-- Eclipse IDE
-- XAMPP / phpMyAdmin
+- Eclipse IDE for Enterprise Java and Web Developers
+- HTML, CSS, JavaScript, and Bootstrap
 
-## 2. System Modules
+## Main modules
 
-### Staff Management
-- Staff account management
-- Employee information
-- Department management
-- User authentication and access control
+- Staff accounts, employee records, and departments
+- Leave applications, balances, approvals, calendar, and history
+- Attendance check-in/check-out, records, and administration
+- Medical and dental benefits and claims
+- Inventory, requests, returns, and transactions
+- Company announcements, events, and vehicle management
+- HR/HOD administration, notifications, and activity logs
 
-### Leave Management
-- Apply for leave
-- View leave applications
-- Leave approval management
-- Leave balance management
-- Leave calendar
-- Leave history
+## Requirements
 
-### Attendance Management
-- Staff attendance check-in and check-out
-- Attendance records
-- Attendance status monitoring
-- Administrative attendance management
+Install JDK 17 or newer, Eclipse IDE for Enterprise Java and Web Developers, Apache Tomcat 10.1+, MySQL 8+, and Maven support (usually included through Eclipse m2e).
 
-### Medical & Dental Management
-- Medical benefits allocation
-- Dental benefits allocation
-- Medical and dental claims
-- Balance monitoring
-- Claims and transaction records
+## Database setup
 
-### Inventory Management
-- Inventory item management
-- Inventory categories
-- Inventory requests
-- Inventory returns
-- Inventory transactions
+1. Start MySQL Server.
+2. Create a database named `leavehub` if it does not already exist.
+3. In MySQL Workbench or phpMyAdmin, select the `leavehub` database and import `database/schema.sql`.
+4. The checked-in schema file creates the database structure only; it contains no starter account records. Restore an authorized database backup or provision accounts through your established administration process.
 
-### Company Management
-- Company announcements
-- Announcement recipients
-- Company events
-- Vehicle management
+## Database connection
 
-### Administration
-- Dashboard
-- HR and HOD management
-- Notifications
-- Activity logs and audit trail
+The connection is configured in `src/main/java/com/leavehub/DBConnection.java`. By default, the app connects to `jdbc:mysql://localhost:3306/leavehub` as `root` with an empty password.
 
-## 3. Project Structure
+You can override the defaults with environment variables:
 
-```text
-LeaveHub/
-│
-├── database/
-│   └── schema.sql
-│
-├── src/
-│   └── main/
-│       ├── java/
-│       │   └── com/leavehub/
-│       │
-│       └── webapp/
-│           ├── WEB-INF/
-│           ├── css/
-│           ├── js/
-│           └── images/
-│
-├── pom.xml
-├── .gitignore
-├── README.md
-└── README-ECLIPSE.txt
-```
+- `LEAVEHUB_DB_URL`
+- `LEAVEHUB_DB_USER`
+- `LEAVEHUB_DB_PASSWORD`
 
-## 4. System Requirements
+Set credentials appropriate to your MySQL installation. Do not use development credentials in production.
 
-Before running LeaveHub, ensure the following software is installed:
+## Import into Eclipse
 
-1. JDK 17 or later.
-2. Eclipse IDE with Enterprise Java and Web Development support.
-3. Apache Tomcat 10.1.
-4. MySQL Server or XAMPP.
-5. phpMyAdmin (optional, for database management).
-6. Maven.
+1. Open **File → Import → Maven → Existing Maven Projects**.
+2. Select the LeaveHub project folder and finish the import.
+3. If required, right-click the project and choose **Maven → Update Project** to resolve dependencies.
 
-## 5. Database Setup
+## Run with Tomcat
 
-1. Start Apache and MySQL using XAMPP.
-2. Open phpMyAdmin:
+1. In Eclipse, add your Tomcat 10.1 installation under **Window → Preferences → Server → Runtime Environments**.
+2. Right-click the project and choose **Run As → Run on Server**.
+3. Select Tomcat 10.1.
+4. Open [http://localhost:8080/LeaveHub/](http://localhost:8080/LeaveHub/).
 
-   `http://localhost/phpmyadmin`
+## Security
 
-3. Create a database named:
+This project is a work in progress. Before production use, review authentication and authorization across all endpoints, use HTTPS and secure session settings, add CSRF protection, validate inputs, store uploads safely, use strong password hashing such as BCrypt or Argon2, and maintain audit logs and backups. Do not use demo credentials in production.
 
-   `leavehub`
-
-4. Select the `leavehub` database.
-5. Open the Import tab.
-6. Import the `database/schema.sql` file.
-7. Verify that the database tables have been created successfully.
-
-**Note:** The schema file provides the database structure. Actual employee records and application data must be restored separately from an appropriate database backup.
-
-## 6. Database Connection Configuration
-
-The database connection is configured in:
-
-`src/main/java/com/leavehub/DBConnection.java`
-
-Default local development configuration:
-
-- Database: leavehub
-- Host: localhost
-- Port: 3306
-- Username: root
-- Password: (empty by default)
-
-Update the database credentials if your MySQL configuration is different.
-
-Do not use development credentials in a production environment.
-
-## 7. Running the Project in Eclipse
-
-1. Open Eclipse IDE.
-2. Import the project using:
-
-   File → Import → Maven → Existing Maven Projects.
-
-3. Select the LeaveHub project directory.
-4. Finish the import.
-5. Right-click the project.
-6. Select Maven → Update Project.
-7. Configure Apache Tomcat 10.1 in Eclipse.
-8. Right-click the project.
-9. Select Run As → Run on Server.
-10. Open the application in your browser.
-
-Example local URL:
-
-`http://localhost:8080/LeaveHub/`
-
-## 8. GitHub Repository
-
-Source code and development history:
-
-https://github.com/danielirsyad03/LeaveHub
-
-The repository is currently maintained as a private development backup.
-
-## 9. Development Status
-
-Project status: Under Development
-
-This project is continuously updated as new features, improvements and bug fixes are implemented.
-
-## 10. Developer
-
-Developed for:
-
-**Permodalan Kedah Berhad (PKB)**
-
-Project: LeaveHub – Staff Management & Corporate Leave Management System
-
-Technology: Java Web Application
-
----
-
-© 2026 LeaveHub. All rights reserved.
+Developed for **Permodalan Kedah Berhad (PKB)**.

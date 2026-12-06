@@ -343,6 +343,12 @@ List<Map<String, Object>> logs =
                  case "PRINT_ACTIVITY_LOG":
                      return "Cetak Log Aktiviti";
 
+                 case "PRINT_DAILY_ATTENDANCE":
+                     return "Cetak Rekod Kehadiran Harian";
+
+                 case "PRINT_MONTHLY_ATTENDANCE":
+                     return "Cetak Rekod Kehadiran Bulanan";
+
                  case "PRINT_INVENTORY_LIST":
                      return "Cetak Senarai Inventori";
 
@@ -446,7 +452,7 @@ List<Map<String, Object>> logs =
                     return "Ketua Unit";
 
                 case "HR":
-                    return "HR";
+                    return "Pentadbir Sistem";
 
                 case "ADMIN":
                     return "Pentadbir";
@@ -1263,7 +1269,7 @@ List<Map<String, Object>> logs =
                             : ""
                         %>
                     >
-                        HR
+                        Pentadbir Sistem
                     </option>
 
                     <option

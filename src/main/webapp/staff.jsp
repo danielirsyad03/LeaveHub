@@ -1005,7 +1005,6 @@ html,body{max-width:100%;overflow-x:hidden}
                                 <option value="">Semua peranan</option>
                                 <option value="STAFF">Staf</option>
                                 <option value="MANAGEMENT">Pengurusan</option>
-                                <option value="HR">Pentadbir Sistem</option>
                             </select>
                             <select id="staffStatusFilter" name="active" aria-label="Tapis status akaun">
                                 <option value="1" selected>Akaun aktif</option>

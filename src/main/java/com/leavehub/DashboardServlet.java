@@ -1524,6 +1524,7 @@ public class DashboardServlet extends HttpServlet {
             SELECT COUNT(*)
             FROM users
             WHERE hod_id = ?
+              AND role <> 'HR'
         """;
 
         req.setAttribute(
@@ -1704,7 +1705,7 @@ public class DashboardServlet extends HttpServlet {
             "totalStaffCount",
             queryCount(
                 con,
-                "SELECT COUNT(*) FROM users"
+                "SELECT COUNT(*) FROM users WHERE role <> 'HR'"
             )
         );
 

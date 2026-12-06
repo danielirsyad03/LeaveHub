@@ -16,6 +16,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -41,7 +42,81 @@ public class AttendanceRecordsServlet extends HttpServlet {
 
         LocalDate selectedDate = parseDate(req.getParameter("date"));
         try (Connection con = DBConnection.getConnection()) {
+            if ("monthly".equalsIgnoreCase(trim(req.getParameter("report")))) {
+                Integer staffId = parseInteger(req.getParameter("staffId"));
+                YearMonth month;
+                try {
+                    month = YearMonth.parse(trim(req.getParameter("month")));
+                } catch (Exception e) {
+                    resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Bulan laporan tidak sah.");
+                    return;
+                }
+                if (staffId == null) {
+                    resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Sila pilih staf.");
+                    return;
+                }
+
+                Map<String, Object> staff = loadAttendanceStaff(con, staffId);
+                if (staff == null) {
+                    resp.sendError(HttpServletResponse.SC_NOT_FOUND, "Rekod staf tidak ditemui.");
+                    return;
+                }
+                List<Map<String, Object>> monthlyRecords = loadMonthlyAttendance(con, staffId, month);
+                int punctual = 0;
+                int late = 0;
+                int incomplete = 0;
+                for (Map<String, Object> record : monthlyRecords) {
+                    LocalDateTime checkIn = timestampValue(record.get("checkIn"));
+                    LocalDateTime checkOut = timestampValue(record.get("checkOut"));
+                    if (checkIn != null && !checkIn.toLocalTime().isAfter(java.time.LocalTime.of(8, 0))) punctual++;
+                    if (checkIn != null && checkIn.toLocalTime().isAfter(java.time.LocalTime.of(8, 0))) late++;
+                    if (checkIn != null && checkOut == null) incomplete++;
+                }
+
+                req.setAttribute("reportStaff", staff);
+                req.setAttribute("reportMonth", month);
+                req.setAttribute("monthlyRecords", monthlyRecords);
+                req.setAttribute("punctualCount", punctual);
+                req.setAttribute("lateCount", late);
+                req.setAttribute("incompleteCount", incomplete);
+
+                try {
+                    ActivityLogUtil.log(
+                        req,
+                        "PRINT_MONTHLY_ATTENDANCE",
+                        "Menyediakan laporan kehadiran bulanan untuk "
+                                + staff.get("name") + " bagi " + month + " (" + monthlyRecords.size() + " rekod).",
+                        "ATTENDANCE_REPORT",
+                        staffId
+                    );
+                } catch (SQLException auditException) {
+                    auditException.printStackTrace();
+                }
+
+                req.getRequestDispatcher("/attendance-monthly-print.jsp").forward(req, resp);
+                return;
+            }
+
             List<Map<String, Object>> records = loadAttendanceRecords(con, selectedDate);
+            if ("daily".equalsIgnoreCase(trim(req.getParameter("report")))) {
+                req.setAttribute("selectedDate", selectedDate);
+                req.setAttribute("records", records);
+                req.setAttribute("summary", buildSummary(records));
+                try {
+                    ActivityLogUtil.log(
+                        req,
+                        "PRINT_DAILY_ATTENDANCE",
+                        "Menyediakan senarai kehadiran harian bagi " + selectedDate + " (" + records.size() + " staf).",
+                        "ATTENDANCE_REPORT",
+                        selectedDate
+                    );
+                } catch (SQLException auditException) {
+                    auditException.printStackTrace();
+                }
+                req.getRequestDispatcher("/attendance-daily-print.jsp").forward(req, resp);
+                return;
+            }
+            req.setAttribute("attendanceStaff", loadAttendanceStaff(con));
             req.setAttribute("selectedDate", selectedDate);
             req.setAttribute("records", records);
             req.setAttribute("summary", buildSummary(records));
@@ -187,6 +262,7 @@ public class AttendanceRecordsServlet extends HttpServlet {
                 WHERE la2.user_id = u.id AND la2.status = 'APPROVED'
                   AND la2.start_date <= ? AND la2.end_date >= ?
             )
+            WHERE u.role <> 'HR'
             ORDER BY u.name ASC
             """;
         try (PreparedStatement ps = con.prepareStatement(sql)) {
@@ -223,6 +299,72 @@ public class AttendanceRecordsServlet extends HttpServlet {
             }
         }
         return records;
+    }
+
+    private List<Map<String, Object>> loadAttendanceStaff(Connection con) throws SQLException {
+        List<Map<String, Object>> staff = new ArrayList<>();
+        String sql = "SELECT id, name FROM users WHERE is_active = 1 AND role <> 'HR' ORDER BY name ASC";
+        try (PreparedStatement ps = con.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Map<String, Object> row = new HashMap<>();
+                row.put("id", rs.getInt("id"));
+                row.put("name", rs.getString("name"));
+                staff.add(row);
+            }
+        }
+        return staff;
+    }
+
+    private Map<String, Object> loadAttendanceStaff(Connection con, int staffId) throws SQLException {
+        String sql = "SELECT id, name, position, department FROM users WHERE id = ? AND is_active = 1 AND role <> 'HR'";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, staffId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return null;
+                Map<String, Object> row = new HashMap<>();
+                row.put("id", rs.getInt("id"));
+                row.put("name", rs.getString("name"));
+                row.put("position", rs.getString("position"));
+                row.put("department", rs.getString("department"));
+                return row;
+            }
+        }
+    }
+
+    private List<Map<String, Object>> loadMonthlyAttendance(Connection con, int staffId, YearMonth month)
+            throws SQLException {
+        List<Map<String, Object>> records = new ArrayList<>();
+        String sql = """
+            SELECT attendance_date, check_in, check_out, status, late_reason,
+                   early_checkout_reason, admin_note
+            FROM attendance
+            WHERE user_id = ? AND attendance_date BETWEEN ? AND ?
+            ORDER BY attendance_date ASC
+            """;
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, staffId);
+            ps.setDate(2, Date.valueOf(month.atDay(1)));
+            ps.setDate(3, Date.valueOf(month.atEndOfMonth()));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Map<String, Object> row = new HashMap<>();
+                    row.put("date", rs.getDate("attendance_date"));
+                    row.put("checkIn", rs.getTimestamp("check_in"));
+                    row.put("checkOut", rs.getTimestamp("check_out"));
+                    row.put("status", rs.getString("status"));
+                    row.put("lateReason", rs.getString("late_reason"));
+                    row.put("earlyCheckoutReason", rs.getString("early_checkout_reason"));
+                    row.put("adminNote", rs.getString("admin_note"));
+                    records.add(row);
+                }
+            }
+        }
+        return records;
+    }
+
+    private LocalDateTime timestampValue(Object value) {
+        if (value instanceof Timestamp) return ((Timestamp) value).toLocalDateTime();
+        return null;
     }
 
     private Map<String, Integer> buildSummary(List<Map<String, Object>> records) {

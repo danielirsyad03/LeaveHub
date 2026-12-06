@@ -1316,6 +1316,20 @@
             }
         }
 
+        .monthly-print-form { display:flex; align-items:end; gap:10px; margin:0 0 20px; padding:14px; border:1px solid #e3e7ee; border-radius:12px; background:#fff; }
+        .monthly-print-form label { display:block; margin-bottom:5px; color:#7b8799; font-size:10px; font-weight:700; text-transform:uppercase; }
+        .monthly-print-form select, .monthly-print-form input { height:38px; min-width:180px; padding:0 10px; border:1px solid #dfe4ec; border-radius:8px; background:#fff; color:#172033; }
+        @media print {
+            .sidebar, .date-filter, .monthly-print-form, .pkb-attendance-header-actions,
+            .attendance-modal-overlay, .view-button, table th:last-child, table td:last-child,
+            .status-legend { display:none !important; }
+            .main-content { margin:0 !important; padding:0 !important; }
+            .app-layout { display:block !important; }
+            body { background:#fff !important; }
+            .summary-card { box-shadow:none !important; break-inside:avoid; }
+            .attendance-records-page { min-height:0 !important; }
+        }
+
     </style>
 
 </head>
@@ -1378,9 +1392,41 @@
                             Papar Rekod
                         </button>
 
+                        <button type="submit" name="report" value="daily" class="filter-button">
+                            Cetak Senarai Harian
+                        </button>
+
                     </form>
 
                 </div>
+
+                <form class="monthly-print-form" method="get" action="<%= contextPath %>/attendance-records">
+                    <input type="hidden" name="report" value="monthly">
+                    <div>
+                        <label for="monthlyStaffId">Staf</label>
+                        <select id="monthlyStaffId" name="staffId" required>
+                            <option value="">Pilih staf</option>
+                            <%
+                                Object attendanceStaffAttribute = request.getAttribute("attendanceStaff");
+                                if (attendanceStaffAttribute instanceof java.util.List<?>) {
+                                    for (Object staffItem : (java.util.List<?>) attendanceStaffAttribute) {
+                                        if (staffItem instanceof java.util.Map<?, ?>) {
+                                            java.util.Map<?, ?> staffRow = (java.util.Map<?, ?>) staffItem;
+                            %>
+                                <option value="<%= staffRow.get("id") %>"><%= esc(staffRow.get("name")) %></option>
+                            <%
+                                        }
+                                    }
+                                }
+                            %>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="attendanceMonth">Bulan</label>
+                        <input type="month" id="attendanceMonth" name="month" value="<%= selectedDate.toString().substring(0, 7) %>" required>
+                    </div>
+                    <button type="submit" class="filter-button">Lihat & Cetak Rekod Bulanan</button>
+                </form>
 
                 <div class="summary-grid">
 

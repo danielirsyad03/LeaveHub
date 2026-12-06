@@ -1291,7 +1291,7 @@ public class PrintActivityLogServlet extends HttpServlet {
             out.println(
                 metaBox(
                     "Peranan",
-                    "HR"
+                    "Pentadbir Sistem"
                 )
             );
 
@@ -1861,7 +1861,7 @@ public class PrintActivityLogServlet extends HttpServlet {
                 return "Ketua Unit";
 
             case "HR":
-                return "HR";
+                return "Pentadbir Sistem";
 
             case "ADMIN":
                 return "Pentadbir";
@@ -2162,6 +2162,12 @@ public class PrintActivityLogServlet extends HttpServlet {
 
             case "PRINT_STAFF_LIST":
                 return "Cetak Senarai Staf";
+
+            case "PRINT_DAILY_ATTENDANCE":
+                return "Cetak Rekod Kehadiran Harian";
+
+            case "PRINT_MONTHLY_ATTENDANCE":
+                return "Cetak Rekod Kehadiran Bulanan";
 
             case "PRINT_INVENTORY_LIST":
                 return "Cetak Senarai Inventori";

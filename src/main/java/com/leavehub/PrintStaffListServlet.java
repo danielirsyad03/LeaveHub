@@ -114,7 +114,7 @@ public class PrintStaffListServlet extends HttpServlet {
         if (departmentFilter == null) departmentFilter = "";
         if (roleFilter == null) roleFilter = "";
         if (activeFilter == null || !("".equals(activeFilter) || "0".equals(activeFilter) || "1".equals(activeFilter))) activeFilter = "1";
-        if (!List.of("", "STAFF", "MANAGEMENT", "HR").contains(roleFilter)) roleFilter = "";
+        if (!List.of("", "STAFF", "MANAGEMENT").contains(roleFilter)) roleFilter = "";
 
         String orderBy;
         switch (sort == null ? "name" : sort) {
@@ -133,7 +133,7 @@ public class PrintStaffListServlet extends HttpServlet {
                 LEFT JOIN users h ON u.hod_id = h.id
                 LEFT JOIN users la ON u.leave_approver_id = la.id
                 LEFT JOIN users ba ON u.backup_leave_approver_id = ba.id
-                WHERE 1=1
+                WHERE u.role <> 'HR'
                 """);
         List<Object> queryParams = new ArrayList<>();
         if (!departmentFilter.isBlank()) {

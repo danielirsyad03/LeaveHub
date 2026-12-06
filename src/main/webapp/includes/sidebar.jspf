@@ -425,6 +425,7 @@
 
             <!-- ATTENDANCE -->
 
+            <% if (!sidebarIsHR) { %>
             <a
                 href="<%= request.getContextPath() %>/attendance"
                 class="<%= attendanceActive ? "active" : "" %>"
@@ -453,6 +454,7 @@
                 </span>
 
             </a>
+            <% } %>
 
 
             <!-- APPLY -->

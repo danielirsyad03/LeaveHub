@@ -2444,11 +2444,11 @@ main.main-content.dashboard-main {
                             </span>
 
                             <span class="stat-label">
-                                Jumlah Pengguna
+                                Jumlah Staf PKB
                             </span>
 
                             <span class="stat-note">
-                                Pengguna berdaftar
+                                Staf berdaftar, tidak termasuk Pentadbir Sistem
                             </span>
 
                         </div>

@@ -1614,13 +1614,21 @@ html,body{max-width:100%;overflow-x:hidden}
                             +
                             emergencyUsed;
 
+                        int carryForwardDays =
+                            annualBalance == null || annualBalance.get("carryForwardDays") == null
+                                ? 0
+                                : ((Number) annualBalance.get("carryForwardDays")).intValue();
+
+                        int carryForwardUsed =
+                            annualBalance == null || annualBalance.get("carryForwardUsed") == null
+                                ? 0
+                                : ((Number) annualBalance.get("carryForwardUsed")).intValue();
+
+                        int currentYearUsed = Math.max(0, sharedUsed - carryForwardUsed);
+
                         int sharedRemaining =
-                            Math.max(
-                                0,
-                                sharedEntitlement
-                                -
-                                sharedUsed
-                            );
+                            Math.max(0, carryForwardDays - carryForwardUsed)
+                            + Math.max(0, sharedEntitlement - currentYearUsed);
             %>
 
                 <!-- =================================================
@@ -1789,6 +1797,19 @@ html,body{max-width:100%;overflow-x:hidden}
 
                                         </div>
 
+                                        <div class="shared-quota-item">
+                                            <div class="shared-quota-label">Baki Carry Forward</div>
+                                            <input
+                                                type="number"
+                                                name="carryForwardDays"
+                                                min="<%= carryForwardUsed %>"
+                                                step="1"
+                                                value="<%= carryForwardDays %>"
+                                                required
+                                            >
+                                            <div class="form-note">hari (termasuk <%= carryForwardUsed %> hari yang telah digunakan)</div>
+                                        </div>
+
                                         <!-- TAHUNAN DIGUNAKAN -->
 
                                         <div class="shared-quota-item">
@@ -1844,9 +1865,7 @@ html,body{max-width:100%;overflow-x:hidden}
                                         style="margin-top:10px;"
                                     >
                                         Baki bersama =
-                                        Kuota −
-                                        Cuti Tahunan digunakan −
-                                        Cuti Kecemasan digunakan.
+                                        (Baki carry forward − carry forward digunakan) + (Kuota tahun semasa − penggunaan tahun semasa).
                                     </div>
 
                                 </div>
@@ -3230,6 +3249,9 @@ document
                     'input[name="sharedEntitlement"]'
                 );
 
+            const carryForwardInput =
+                form.querySelector('input[name="carryForwardDays"]');
+
             const remainingDisplay =
                 form.querySelector(
                     ".shared-remaining-value"
@@ -3266,6 +3288,11 @@ document
                     annualUsed +
                     emergencyUsed;
 
+                const carryForwardUsed = carryForwardInput
+                    ? parseInt(carryForwardInput.min, 10) || 0
+                    : 0;
+                const currentYearUsed = Math.max(0, totalUsed - carryForwardUsed);
+
                 function updateSharedRemaining() {
 
                     const entitlement =
@@ -3274,12 +3301,11 @@ document
                             10
                         ) || 0;
 
-                    const remaining =
-                        Math.max(
-                            0,
-                            entitlement -
-                            totalUsed
-                        );
+                    const carryForwardDays = carryForwardInput
+                        ? parseInt(carryForwardInput.value, 10) || 0
+                        : 0;
+                    const remaining = Math.max(0, carryForwardDays - carryForwardUsed)
+                        + Math.max(0, entitlement - currentYearUsed);
 
                     remainingDisplay.textContent =
                         remaining;
@@ -3289,6 +3315,7 @@ document
                     "input",
                     updateSharedRemaining
                 );
+                carryForwardInput?.addEventListener("input", updateSharedRemaining);
             }
         }
     );

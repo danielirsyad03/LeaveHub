@@ -376,14 +376,26 @@ public class LeaveBalanceServlet extends HttpServlet {
                             ? 0
                             : annualBalance.carryForwardUsed;
 
+                    Integer requestedCarryForwardDays =
+                        parseNonNegativeInteger(request.getParameter("carryForwardDays"));
+                    if (request.getParameter("carryForwardDays") != null
+                            && requestedCarryForwardDays == null) {
+                        con.rollback();
+                        redirectError(request, response, "invalidBalance");
+                        return;
+                    }
+                    int newCarryForwardDays = requestedCarryForwardDays == null
+                        ? carryForwardDays
+                        : requestedCarryForwardDays;
+
                     if (
                         totalSharedUsed < 0
                         ||
                         carryForwardDays < 0
                         ||
                         carryForwardUsed < 0
-                        ||
-                        carryForwardUsed > carryForwardDays
+                        || carryForwardUsed > carryForwardDays
+                        || newCarryForwardDays < carryForwardUsed
                     ) {
                         con.rollback();
                         redirectError(
@@ -423,7 +435,7 @@ public class LeaveBalanceServlet extends HttpServlet {
                     }
 
                     int carryForwardRemaining =
-                        carryForwardDays - carryForwardUsed;
+                        newCarryForwardDays - carryForwardUsed;
 
                     int currentYearRemaining =
                         newSharedEntitlement - currentYearUsed;
@@ -440,7 +452,7 @@ public class LeaveBalanceServlet extends HttpServlet {
                         newSharedEntitlement,
                         totalSharedUsed,
                         sharedRemaining,
-                        carryForwardDays,
+                        newCarryForwardDays,
                         carryForwardUsed
                     );
 
@@ -485,6 +497,14 @@ public class LeaveBalanceServlet extends HttpServlet {
                                 )
                                 + " → "
                                 + newSharedEntitlement
+                        );
+                    }
+
+                    if (newCarryForwardDays != carryForwardDays) {
+                        hasChanges = true;
+                        appendAuditChange(
+                            auditChanges,
+                            "Carry forward: " + carryForwardDays + " → " + newCarryForwardDays
                         );
                     }
 

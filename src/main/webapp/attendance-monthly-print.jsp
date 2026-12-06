@@ -28,6 +28,9 @@
     List<?> records = (List<?>) request.getAttribute("monthlyRecords");
     DateTimeFormatter dateFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     String contextPath = request.getContextPath();
+    String returnUrl = contextPath + "/attendance-records?staffId="
+            + java.net.URLEncoder.encode(String.valueOf(staff.get("id")), java.nio.charset.StandardCharsets.UTF_8)
+            + "&month=" + java.net.URLEncoder.encode(String.valueOf(month), java.nio.charset.StandardCharsets.UTF_8);
     String userName = session.getAttribute("userName") == null ? "Pentadbir Sistem" : String.valueOf(session.getAttribute("userName"));
     String printedAt = java.time.LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
 %>
@@ -75,7 +78,7 @@
     <div class="top-actions">
         <div class="actions-info"><strong>Rekod Kehadiran Bulanan</strong><span>Cetak laporan kehadiran atau kembali ke Rekod Kehadiran</span></div>
         <button class="btn btn-print" type="button" onclick="window.print()">Cetak Rekod Kehadiran</button>
-        <a class="btn" href="<%= contextPath %>/attendance-records">Kembali</a>
+        <a class="btn" href="<%= returnUrl %>">Kembali</a>
     </div>
     <main class="sheet">
         <div class="company-header">
@@ -124,5 +127,8 @@
         <p class="note">Ketepatan masa dikira berdasarkan waktu check in: sehingga 8:00 pagi dikira tepat masa; selepas 8:00 pagi dikira lewat. Laporan ini memaparkan rekod kehadiran yang wujud dalam sistem.</p>
         <div class="footer">Dokumen ini dijana oleh PKB Staff Management System.</div>
     </main>
+<% if (Boolean.TRUE.equals(request.getAttribute("autoPrint"))) { %>
+<script>window.addEventListener('load', function () { window.print(); });</script>
+<% } %>
 </body>
 </html>

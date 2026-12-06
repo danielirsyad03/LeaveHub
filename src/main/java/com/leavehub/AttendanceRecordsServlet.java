@@ -80,17 +80,21 @@ public class AttendanceRecordsServlet extends HttpServlet {
                 req.setAttribute("lateCount", late);
                 req.setAttribute("incompleteCount", incomplete);
 
-                try {
-                    ActivityLogUtil.log(
-                        req,
-                        "PRINT_MONTHLY_ATTENDANCE",
-                        "Menyediakan laporan kehadiran bulanan untuk "
-                                + staff.get("name") + " bagi " + month + " (" + monthlyRecords.size() + " rekod).",
-                        "ATTENDANCE_REPORT",
-                        staffId
-                    );
-                } catch (SQLException auditException) {
-                    auditException.printStackTrace();
+                boolean printMonthly = "print".equalsIgnoreCase(trim(req.getParameter("monthlyAction")));
+                req.setAttribute("autoPrint", printMonthly);
+                if (printMonthly) {
+                    try {
+                        ActivityLogUtil.log(
+                            req,
+                            "PRINT_MONTHLY_ATTENDANCE",
+                            "Menyediakan laporan kehadiran bulanan untuk "
+                                    + staff.get("name") + " bagi " + month + " (" + monthlyRecords.size() + " rekod).",
+                            "ATTENDANCE_REPORT",
+                            staffId
+                        );
+                    } catch (SQLException auditException) {
+                        auditException.printStackTrace();
+                    }
                 }
 
                 req.getRequestDispatcher("/attendance-monthly-print.jsp").forward(req, resp);

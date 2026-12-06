@@ -117,6 +117,9 @@
 
     String selectedDateDisplay =
             selectedDate.format(displayFormatter);
+    String selectedMonthlyStaffId = request.getParameter("staffId") == null ? "" : request.getParameter("staffId");
+    String selectedMonthlyMonth = request.getParameter("month") == null || request.getParameter("month").isBlank()
+            ? selectedDate.toString().substring(0, 7) : request.getParameter("month");
 
  // ===============================
  // ATTENDANCE RECORDS
@@ -1314,9 +1317,58 @@
                 width: 100% !important;
                 text-align: center !important;
             }
+
+            /* Keep the date on its own row and give both actions equal space. */
+            .date-filter {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                align-items: stretch !important;
+                gap: 8px !important;
+            }
+
+            .date-field {
+                grid-column: 1 / -1 !important;
+                width: 100% !important;
+            }
+
+            .filter-button {
+                width: 100% !important;
+                min-width: 0 !important;
+                min-height: 40px !important;
+                padding: 6px 8px !important;
+                white-space: normal !important;
+                line-height: 1.2 !important;
+                font-size: 10px !important;
+            }
+
+            .monthly-print-form {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                align-items: end !important;
+                gap: 9px !important;
+                padding: 12px !important;
+            }
+
+            .monthly-print-form > div,
+            .monthly-print-form select,
+            .monthly-print-form input {
+                width: 100% !important;
+                min-width: 0 !important;
+            }
+
+            .monthly-actions {
+                grid-column: 1 / -1 !important;
+                display: flex !important;
+                gap: 8px !important;
+            }
+
+            .monthly-actions .filter-button {
+                flex: 1 1 0 !important;
+            }
         }
 
         .monthly-print-form { display:flex; align-items:end; gap:10px; margin:0 0 20px; padding:14px; border:1px solid #e3e7ee; border-radius:12px; background:#fff; }
+        .monthly-actions { display:flex; gap:8px; }
         .monthly-print-form label { display:block; margin-bottom:5px; color:#7b8799; font-size:10px; font-weight:700; text-transform:uppercase; }
         .monthly-print-form select, .monthly-print-form input { height:38px; min-width:180px; padding:0 10px; border:1px solid #dfe4ec; border-radius:8px; background:#fff; color:#172033; }
         @media print {
@@ -1413,7 +1465,7 @@
                                         if (staffItem instanceof java.util.Map<?, ?>) {
                                             java.util.Map<?, ?> staffRow = (java.util.Map<?, ?>) staffItem;
                             %>
-                                <option value="<%= staffRow.get("id") %>"><%= esc(staffRow.get("name")) %></option>
+                            <option value="<%= staffRow.get("id") %>" <%= String.valueOf(staffRow.get("id")).equals(selectedMonthlyStaffId) ? "selected" : "" %>><%= esc(staffRow.get("name")) %></option>
                             <%
                                         }
                                     }
@@ -1423,9 +1475,12 @@
                     </div>
                     <div>
                         <label for="attendanceMonth">Bulan</label>
-                        <input type="month" id="attendanceMonth" name="month" value="<%= selectedDate.toString().substring(0, 7) %>" required>
+                        <input type="month" id="attendanceMonth" name="month" value="<%= esc(selectedMonthlyMonth) %>" required>
                     </div>
-                    <button type="submit" class="filter-button">Lihat & Cetak Rekod Bulanan</button>
+                    <div class="monthly-actions">
+                        <button type="submit" name="monthlyAction" value="view" class="filter-button">Lihat Rekod</button>
+                        <button type="submit" name="monthlyAction" value="print" class="filter-button">Cetak Rekod</button>
+                    </div>
                 </form>
 
                 <div class="summary-grid">

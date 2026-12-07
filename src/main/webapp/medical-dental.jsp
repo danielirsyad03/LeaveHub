@@ -216,7 +216,7 @@
 
 
 
-<title>Pengurusan Perubatan &amp; Pergigian | LeaveHub PKB</title>
+<title>Baki Perubatan &amp; Pergigian | LeaveHub PKB</title>
 
 
 
@@ -691,7 +691,7 @@
 
            <div>
 
-               <h1>Pengurusan Perubatan &amp; Pergigian</h1>
+               <h1>Baki Perubatan &amp; Pergigian</h1>
 
                <p>
 

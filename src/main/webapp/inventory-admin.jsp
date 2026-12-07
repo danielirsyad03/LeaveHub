@@ -264,6 +264,7 @@
                             href="<%= request.getContextPath() %>/inventory-request-admin"
                             class="admin-btn"
                         >Permohonan Staf</a><a
+                            id="printInventoryList"
                             href="<%= request.getContextPath() %>/print-inventory-list"
                             class="admin-btn print"
                         ><svg
@@ -1358,4 +1359,20 @@
 
 
 })();
+</script><script>
+document.addEventListener('DOMContentLoaded', function () {
+    var printLink = document.getElementById('printInventoryList');
+    if (!printLink) return;
+    printLink.addEventListener('click', function () {
+        var params = new URLSearchParams();
+        var keyword = document.getElementById('inventorySearch').value.trim();
+        var category = document.getElementById('categoryFilter').value.trim();
+        var status = document.getElementById('statusFilter').value.trim();
+        if (keyword) params.set('q', keyword);
+        if (category) params.set('category', category);
+        if (status) params.set('status', status);
+        this.href = '<%= request.getContextPath() %>/print-inventory-list' +
+                (params.toString() ? '?' + params.toString() : '');
+    });
+});
 </script><script><%= inventoryJs() %></script></body></html>

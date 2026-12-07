@@ -59,6 +59,18 @@ public class PrintInventoryListServlet extends HttpServlet {
         // =========================================================
         // SQL
         // =========================================================
+        String search = request.getParameter("q") == null
+                ? "" : request.getParameter("q").trim();
+        if (search.length() > 200) search = search.substring(0, 200);
+        String categoryFilter = request.getParameter("category") == null
+                ? "" : request.getParameter("category").trim();
+        if (categoryFilter.length() > 100) categoryFilter = categoryFilter.substring(0, 100);
+        String statusFilter = request.getParameter("status") == null
+                ? "" : request.getParameter("status").trim().toUpperCase();
+        if (!java.util.Set.of("", "AVAILABLE", "LOW_STOCK", "OUT_OF_STOCK").contains(statusFilter)) {
+            statusFilter = "";
+        }
+
         String sql = """
             SELECT
                 item_code,
@@ -72,6 +84,15 @@ public class PrintInventoryListServlet extends HttpServlet {
                 status
             FROM inventory_items
             WHERE is_active = 1
+              AND (? = '' OR category = ?)
+              AND (? = '' OR LOWER(CONCAT_WS(' ', item_code, item_name, category,
+                    item_type, brand, color, size, location, item_condition, description)) LIKE ? ESCAPE '!')
+              AND (? = '' OR CASE
+                    WHEN UPPER(status) = 'INACTIVE' THEN 'INACTIVE'
+                    WHEN available_quantity <= 0 THEN 'OUT_OF_STOCK'
+                    WHEN quantity > 0 AND available_quantity * 100 <= quantity * 20 THEN 'LOW_STOCK'
+                    ELSE 'AVAILABLE'
+                  END = ?)
             ORDER BY item_name ASC, item_code ASC
         """;
 
@@ -80,7 +101,7 @@ public class PrintInventoryListServlet extends HttpServlet {
 
         try (
             Connection con = DBConnection.getConnection();
-            PreparedStatement ps = con.prepareStatement(sql);
+            PreparedStatement ps = prepareInventoryQuery(con, sql, search, categoryFilter, statusFilter);
             ResultSet rs = ps.executeQuery();
             PrintWriter out = response.getWriter()
         ) {
@@ -968,6 +989,28 @@ public class PrintInventoryListServlet extends HttpServlet {
     // =============================================================
     // HELPERS
     // =============================================================
+
+    private PreparedStatement prepareInventoryQuery(
+            Connection con, String sql, String search, String category, String status)
+            throws SQLException {
+        PreparedStatement ps = con.prepareStatement(sql);
+        try {
+            ps.setString(1, category);
+            ps.setString(2, category);
+            ps.setString(3, search);
+            String escapedSearch = search
+                    .replace("!", "!!")
+                    .replace("%", "!%")
+                    .replace("_", "!_");
+            ps.setString(4, "%" + escapedSearch.toLowerCase(java.util.Locale.ROOT) + "%");
+            ps.setString(5, status);
+            ps.setString(6, status);
+            return ps;
+        } catch (SQLException ex) {
+            ps.close();
+            throw ex;
+        }
+    }
 
     private String safe(String value) {
 

@@ -173,6 +173,9 @@
         "/staff-activities".equals(
             sidebarCurrentPath
         );
+
+    boolean serviceRecordsActive =
+        "/service-records".equals(sidebarCurrentPath);
     
     boolean medicalDentalManagementActive =
     	    "/medical-dental-management".equals(
@@ -624,6 +627,16 @@
                 <span>Aktiviti Staf</span>
             </a>
 
+            <% if (!sidebarIsHR) { %>
+            <a href="<%= request.getContextPath() %>/service-records"
+               class="<%= serviceRecordsActive ? "active" : "" %>">
+                <span class="nav-icon">
+                    <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M9 8h6M9 12h6M9 16h4"></path></svg>
+                </span>
+                <span>Rekod Perkhidmatan Saya</span>
+            </a>
+            <% } %>
+
 
         </nav>
 
@@ -866,6 +879,12 @@
 
 
             <nav>
+
+                <a href="<%= request.getContextPath() %>/service-records"
+                   class="<%= serviceRecordsActive ? "active" : "" %>">
+                    <span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M9 8h6M9 12h6M9 16h4"></path></svg></span>
+                    <span>Rekod Perkhidmatan Staf</span>
+                </a>
 
 
             <!-- PENGURUSAN PERUBATAN & PERGIGIAN -->

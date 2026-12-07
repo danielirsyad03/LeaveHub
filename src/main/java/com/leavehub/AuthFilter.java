@@ -29,6 +29,7 @@ import java.sql.SQLException;
         "/applications",
         "/calendar",
         "/my-leave-balance",
+        "/service-records",
 
 
         // =====================================================
@@ -600,6 +601,7 @@ public class AuthFilter implements Filter {
             "/calendar".equals(path)
             ||
             "/my-leave-balance".equals(path)
+            || "/service-records".equals(path)
             ||
             "/edit-leave".equals(path)
             ||

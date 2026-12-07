@@ -264,8 +264,7 @@ public class AuthFilter implements Filter {
             return;
         }
 
-        if ("/inventory-request-admin".equals(path)
-                || "/inventory-return-admin".equals(path)
+        if ("/inventory-return-admin".equals(path)
                 || "/print-inventory-request-list".equals(path)) {
             resp.sendRedirect(req.getContextPath() + "/inventory-transactions");
             return;
@@ -501,6 +500,7 @@ public class AuthFilter implements Filter {
 
         if (
             "/inventory-admin".equals(path)
+            || "/inventory-request-admin".equals(path)
             ||
             "/inventory-transactions".equals(path)
         ) {

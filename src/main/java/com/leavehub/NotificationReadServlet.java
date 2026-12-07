@@ -415,6 +415,13 @@ public class NotificationReadServlet extends HttpServlet {
             return;
         }
 
+        if ("INVENTORY_LOW_STOCK".equalsIgnoreCase(referenceType)) {
+            response.sendRedirect(
+                request.getContextPath() + "/inventory-admin"
+            );
+            return;
+        }
+
 
         // =====================================================
         // VEHICLE REQUEST

@@ -205,7 +205,7 @@ if (item == null) {
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>Rekod Pengambilan Inventori - PKB</title>
+    <title>Permohonan Inventori - PKB</title>
 
     <link
         rel="stylesheet"
@@ -1163,10 +1163,10 @@ if (item == null) {
 
                 <div class="request-page-title">
 
-                    <h1>Rekod Pengambilan Inventori</h1>
+                    <h1>Permohonan Inventori</h1>
 
                     <p>
-                        Rekod barang yang anda ambil daripada inventori syarikat.
+                        Hantar permohonan kepada HR untuk kelulusan sebelum mengambil barang.
                     </p>
 
                 </div>
@@ -1217,10 +1217,10 @@ if (item == null) {
 
                 <div class="request-card-header">
 
-                    <h2>Butiran Pengambilan</h2>
+                    <h2>Butiran Permohonan</h2>
 
                     <p>
-                        Semak barang yang dipilih sebelum merekodkan pengambilan.
+                        Semak barang yang dipilih sebelum menghantar permohonan.
                     </p>
 
                 </div>
@@ -1243,7 +1243,7 @@ if (item == null) {
                             <h3>Inventori Dipilih</h3>
 
                             <p>
-                                Maklumat inventori yang akan diambil
+                                Maklumat inventori yang dimohon
                             </p>
 
                         </div>
@@ -1476,10 +1476,10 @@ if (item == null) {
 
                             <div>
 
-                                <h3>Maklumat Pengambilan</h3>
+                                <h3>Maklumat Permohonan</h3>
 
                                 <p>
-                                    Masukkan kuantiti yang anda ambil
+                                    Masukkan kuantiti yang anda perlukan
                                 </p>
 
                             </div>
@@ -1528,7 +1528,7 @@ if (item == null) {
                                 for="quantity"
                                 class="form-label"
                             >
-                                Kuantiti Diambil
+                                    Kuantiti Dimohon
                                 <span class="required">*</span>
                             </label>
 
@@ -1574,7 +1574,7 @@ if (item == null) {
 
                             <div class="form-help">
 
-                                Maksimum yang boleh diambil:
+                                    Maksimum yang boleh dimohon:
 
                                 <strong>
                                     <%= availableQuantity %>
@@ -1588,7 +1588,7 @@ if (item == null) {
 
                                 <div class="unavailable-message">
 
-                                    Barang ini tidak boleh diambil pada masa ini
+                                    Barang ini tidak boleh dimohon pada masa ini
                                     kerana stok tidak tersedia atau status barang
                                     tidak aktif.
 
@@ -1657,7 +1657,7 @@ if (item == null) {
                             class="btn-submit"
                             <%= !canRequest ? "disabled" : "" %>
                         >
-                            Rekod Pengambilan
+                            Hantar Permohonan
                         </button>
 
                     </div>

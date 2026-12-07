@@ -261,6 +261,9 @@
                         </h2><p>
                             Maklumat stok dan butiran inventori syarikat.
                         </p></div><div class="header-actions"><a
+                            href="<%= request.getContextPath() %>/inventory-request-admin"
+                            class="admin-btn"
+                        >Permohonan Staf</a><a
                             href="<%= request.getContextPath() %>/print-inventory-list"
                             class="admin-btn print"
                         ><svg

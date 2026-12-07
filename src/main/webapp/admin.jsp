@@ -2093,6 +2093,176 @@
         line-height: 1.1 !important;
     }
 }
+
+/* Match the compact inventory approval page while retaining leave controls. */
+.approval-page {
+    max-width: 1280px;
+    color: #424c5d;
+    font-size: 13px;
+}
+
+.approval-header h1 {
+    color: #182238;
+    font-size: 24px;
+    font-weight: 650;
+    letter-spacing: 0;
+}
+
+.approval-header p {
+    color: #8792a5;
+    font-size: 13px;
+}
+
+.approval-role-card {
+    margin-bottom: 16px;
+    padding: 14px 16px;
+    border-radius: 12px;
+}
+
+.approval-stats {
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.approval-stat {
+    min-height: 108px;
+    padding: 14px 15px;
+    border-radius: 12px;
+}
+
+.approval-stat span {
+    margin-bottom: 7px;
+    font-size: 10px;
+}
+
+.approval-stat strong {
+    font-size: 22px;
+    font-weight: 650;
+}
+
+.approval-stat small {
+    margin-top: 7px;
+    font-size: 10.5px;
+}
+
+.application-panel {
+    border-radius: 13px;
+}
+
+.approval-page .application-panel-header {
+    padding: 16px 20px !important;
+}
+
+.approval-page .application-panel-header h2 {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+}
+
+.approval-page .application-panel-header p {
+    font-size: 11.5px !important;
+}
+
+.approval-page .application-search {
+    height: 40px !important;
+    min-height: 40px !important;
+    border-radius: 9px !important;
+}
+
+.approval-page .application-filter-bar {
+    padding: 10px 20px !important;
+    background: #fafbfc !important;
+}
+
+.approval-page .application-filter {
+    min-height: 32px !important;
+    padding: 6px 12px !important;
+    font-size: 10.5px !important;
+}
+
+.approval-page .application-row {
+    padding-top: 14px !important;
+    padding-bottom: 14px !important;
+}
+
+@media (max-width: 1200px) {
+    .approval-stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .approval-page {
+        max-width: 100%;
+    }
+
+    .approval-header h1 {
+        font-size: 23px;
+    }
+
+    .approval-stat {
+        min-height: 88px;
+        padding: 11px 12px;
+    }
+
+    .approval-stat strong {
+        font-size: 20px;
+    }
+
+    .approval-page .application-panel-header {
+        padding: 14px !important;
+    }
+}
+
+.approval-page .application-print-filter {
+    width: 170px;
+    height: 43px;
+    padding: 0 11px;
+    border: 1px solid #dce1e8;
+    border-radius: 10px;
+    background: #fff;
+    color: #596477;
+    font: inherit;
+    font-size: 11px;
+}
+
+.approval-page .application-tools {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.approval-page .application-print-search {
+    width: 230px;
+    height: 43px;
+    min-width: 160px;
+    padding: 0 11px;
+    border: 1px solid #dce1e8;
+    border-radius: 10px;
+    outline: none;
+    background: #fff;
+    color: #596477;
+    font: inherit;
+    font-size: 11px;
+}
+
+.approval-page .application-print-search:focus {
+    border-color: #a94b58;
+    box-shadow: 0 0 0 3px rgba(141, 31, 45, .08);
+}
+
+@media (max-width: 650px) {
+    .approval-page .application-print-filter {
+        width: 100%;
+        height: 40px;
+        border-radius: 9px;
+    }
+
+    .approval-page .application-print-search {
+        width: 100%;
+        min-width: 0;
+        height: 40px;
+        border-radius: 9px;
+    }
+}
 </style>
 
 </head><body>
@@ -2564,10 +2734,38 @@
 
                         <!-- PRINT -->
 
-                        <a href="<%= request.getContextPath() %>/print-leave-list"
-   class="btn-print">
-    Cetak Senarai Permohonan
-</a>
+                        <select
+                            id="leavePrintStatus"
+                            class="application-print-filter"
+                            aria-label="Tapis status untuk cetakan"
+                            onchange="updateLeavePrintLink()"
+                        >
+                            <option value="">Cetak: Semua Status</option>
+                            <option value="PENDING">Menunggu Tindakan</option>
+                            <% if (!isHOD) { %>
+                                <option value="APPROVED">Diluluskan</option>
+                                <option value="REJECTED">Tidak Diluluskan</option>
+                                <option value="CANCELLED">Dibatalkan</option>
+                            <% } %>
+                            <option value="COMPLETED"><%= isHOD ? "Selesai Disemak" : "Selesai" %></option>
+                        </select>
+
+                        <input
+                            type="search"
+                            id="leavePrintSearch"
+                            class="application-print-search"
+                            placeholder="Cetak ikut nama, jabatan, jenis cuti..."
+                            aria-label="Cari rekod untuk cetakan"
+                            autocomplete="off"
+                            oninput="updateLeavePrintLink()"
+                        >
+
+                        <a id="leavePrintLink"
+                           href="<%= request.getContextPath() %>/print-leave-list<%= isSupportView ? "?view=support" : (isApproverView ? "?view=approver" : "") %>"
+                           class="btn-print"
+                           onclick="updateLeavePrintLink()">
+                            Cetak Senarai Permohonan
+                        </a>
 
 
                         <!-- SEARCH -->
@@ -4812,6 +5010,27 @@ if (applicationSearch) {
 /* ============================================================
    INITIAL FILTER
    ============================================================ */
+
+function updateLeavePrintLink() {
+    const printLink = document.getElementById("leavePrintLink");
+    const statusSelect = document.getElementById("leavePrintStatus");
+    const searchInput = document.getElementById("leavePrintSearch");
+    if (!printLink || !statusSelect || !searchInput) return;
+
+    const printUrl = new URL(printLink.href, window.location.href);
+    if (statusSelect.value) {
+        printUrl.searchParams.set("status", statusSelect.value);
+    } else {
+        printUrl.searchParams.delete("status");
+    }
+    const searchTerm = searchInput.value.trim();
+    if (searchTerm) {
+        printUrl.searchParams.set("search", searchTerm);
+    } else {
+        printUrl.searchParams.delete("search");
+    }
+    printLink.href = printUrl.pathname + printUrl.search;
+}
 
 document.addEventListener(
     "DOMContentLoaded",

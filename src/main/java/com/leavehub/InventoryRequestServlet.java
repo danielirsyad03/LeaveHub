@@ -14,7 +14,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -225,10 +224,20 @@ public class InventoryRequestServlet extends HttpServlet {
                         safe(rs.getString("description"))
                     );
 
-                    item.put(
-                        "status",
-                        safe(rs.getString("status"))
-                    );
+                    String storedStatus = safe(rs.getString("status"));
+                    int total = rs.getInt("quantity");
+                    int available = rs.getInt("available_quantity");
+                    String displayStatus;
+                    if ("INACTIVE".equalsIgnoreCase(storedStatus)) {
+                        displayStatus = "INACTIVE";
+                    } else if (available <= 0) {
+                        displayStatus = "OUT_OF_STOCK";
+                    } else if (total > 0 && available * 100L <= total * 20L) {
+                        displayStatus = "LOW_STOCK";
+                    } else {
+                        displayStatus = "AVAILABLE";
+                    }
+                    item.put("status", displayStatus);
                 }
             }
 
@@ -314,7 +323,7 @@ public class InventoryRequestServlet extends HttpServlet {
 
     // =========================================================
     // POST
-    // REKOD PENGAMBILAN INVENTORI SERTA-MERTA
+    // STAFF SUBMITS AN INVENTORY APPLICATION FOR HR REVIEW
     // =========================================================
 
     @Override
@@ -516,529 +525,40 @@ public class InventoryRequestServlet extends HttpServlet {
         }
 
 
-        Connection con = null;
-
-
-        try {
-
-            // =================================================
-            // OPEN CONNECTION
-            // =================================================
-
-            con =
-                DBConnection.getConnection();
-
-
-            con.setAutoCommit(false);
-
-
-            // =================================================
-            // LOCK DAN DAPATKAN MAKLUMAT INVENTORI
-            // =================================================
-
-            String itemSql = """
-
-                SELECT
-                    id,
-                    item_code,
-                    item_name,
-                    brand,
-                    size,
-                    color,
-                    category,
-                    item_type,
-                    quantity,
-                    available_quantity,
-                    unit,
-                    item_condition,
-                    location,
-                    status
-
-                FROM inventory_items
-
-                WHERE id = ?
-
-                FOR UPDATE
-
-            """;
-
-
-            int availableQuantity = 0;
-            int totalQuantity = 0;
-
-            String itemStatus = null;
-
-            String itemName = "";
-
-            String itemBrand = "";
-
-            String itemSize = "";
-
-            String itemColor = "";
-
-            String itemUnit = "unit";
-
-            boolean itemExists = false;
-
-
-            try (
-                PreparedStatement ps =
-                    con.prepareStatement(
-                        itemSql
-                    )
-            ) {
-
-                ps.setInt(
-                    1,
-                    itemId
-                );
-
-
-                try (
-                    ResultSet rs =
-                        ps.executeQuery()
-                ) {
-
-                    if (rs.next()) {
-
-                        itemExists = true;
-
-
-                        availableQuantity =
-                            rs.getInt(
-                                "available_quantity"
-                            );
-
-                        totalQuantity = rs.getInt("quantity");
-
-
-                        itemStatus =
-                            rs.getString(
-                                "status"
-                            );
-
-
-                        itemName =
-                            cleanForMessage(
-                                rs.getString(
-                                    "item_name"
-                                )
-                            );
-
-
-                        cleanForMessage(
-						    rs.getString(
-						        "item_code"
-						    )
-						);
-
-
-                        itemBrand =
-                            cleanForMessage(
-                                rs.getString(
-                                    "brand"
-                                )
-                            );
-
-
-                        itemSize =
-                            cleanForMessage(
-                                rs.getString(
-                                    "size"
-                                )
-                            );
-
-
-                        itemColor =
-                            cleanForMessage(
-                                rs.getString(
-                                    "color"
-                                )
-                            );
-
-
-                        String databaseUnit =
-                            cleanForMessage(
-                                rs.getString(
-                                    "unit"
-                                )
-                            );
-
-
-                        if (
-                            databaseUnit != null
-                            &&
-                            !databaseUnit.isBlank()
-                        ) {
-
-                            itemUnit =
-                                databaseUnit;
-                        }
-                    }
-                }
-            }
-
-
-            // =================================================
-            // ITEM TIDAK WUJUD
-            // =================================================
-
-            if (!itemExists) {
-
-                con.rollback();
-
-
-                response.sendRedirect(
-                    request.getContextPath()
-                    + "/inventory"
-                );
-
-                return;
-            }
-
-
-            // =================================================
-            // ITEM TIDAK AKTIF / KEHABISAN STOK
-            // =================================================
-
-            if (
-                "OUT_OF_STOCK".equalsIgnoreCase(
-                    itemStatus
-                )
-                ||
-                "INACTIVE".equalsIgnoreCase(
-                    itemStatus
-                )
-            ) {
-
-                con.rollback();
-
-
-                response.sendRedirect(
-                    request.getContextPath()
-                    + "/inventory-request?id="
-                    + itemId
-                    + "&error=unavailable"
-                );
-
-                return;
-            }
-
-
-            // =================================================
-            // SEMAK STOK
-            // =================================================
-
-            if (
-                availableQuantity <= 0
-                ||
-                requestedQuantity
-                    > availableQuantity
-            ) {
-
-                con.rollback();
-
-
-                response.sendRedirect(
-                    request.getContextPath()
-                    + "/inventory-request?id="
-                    + itemId
-                    + "&error=stock"
-                );
-
-                return;
-            }
-
-
-            // =================================================
-            // SIMPAN REKOD PENGAMBILAN SEBAGAI SELESAI
-            // =================================================
-
-            String insertSql = """
-
-                INSERT INTO inventory_requests
-                (
-                    user_id,
-                    item_id,
-                    quantity,
-                    purpose,
-                    status
-                )
-
-                VALUES
-                (
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    'APPROVED'
-                )
-
-            """;
-
-
-            int requestId;
-
-
-            try (
-                PreparedStatement ps =
-                    con.prepareStatement(
-                        insertSql,
-                        Statement.RETURN_GENERATED_KEYS
-                    )
-            ) {
-
-                ps.setInt(
-                    1,
-                    userId
-                );
-
-
-                ps.setInt(
-                    2,
-                    itemId
-                );
-
-
-                ps.setInt(
-                    3,
-                    requestedQuantity
-                );
-
-
-                // =============================================
-                // PURPOSE OPTIONAL
-                // =============================================
-
-                ps.setString(
-                    4,
-                    purpose
-                );
-
-
-                int affectedRows =
-                    ps.executeUpdate();
-
-
-                if (affectedRows <= 0) {
-
-                    throw new SQLException(
-                        "Rekod pengambilan inventori tidak berjaya disimpan."
-                    );
-                }
-
-
-                // =============================================
-                // DAPATKAN REQUEST ID
-                // =============================================
-
-                try (
-                    ResultSet keys =
-                        ps.getGeneratedKeys()
-                ) {
-
-                    if (keys.next()) {
-
-                        requestId =
-                            keys.getInt(1);
-
-                    } else {
-
-                        throw new SQLException(
-                            "ID rekod pengambilan inventori tidak dapat diperoleh."
-                        );
-                    }
-                }
-            }
-
-            int newAvailableQuantity = availableQuantity - requestedQuantity;
-            String stockStatus = newAvailableQuantity <= 0
-                    ? "OUT_OF_STOCK"
-                    : (totalQuantity > 0
-                            && newAvailableQuantity * 100L <= totalQuantity * 20L
-                                ? "LOW_STOCK"
-                                : "AVAILABLE");
-            try (PreparedStatement ps = con.prepareStatement("""
-                    UPDATE inventory_items
-                    SET available_quantity = ?, status = ?
+        try (Connection con = DBConnection.getConnection()) {
+            String checkSql = """
+                    SELECT available_quantity, status
+                    FROM inventory_items
                     WHERE id = ?
-                    """)) {
-                ps.setInt(1, newAvailableQuantity);
-                ps.setString(2, stockStatus);
-                ps.setInt(3, itemId);
-                if (ps.executeUpdate() == 0) {
-                    throw new SQLException("Stok inventori tidak dapat dikemas kini.");
+                    """;
+            try (PreparedStatement ps = con.prepareStatement(checkSql)) {
+                ps.setInt(1, itemId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()
+                            || rs.getInt("available_quantity") < requestedQuantity
+                            || "OUT_OF_STOCK".equalsIgnoreCase(rs.getString("status"))
+                            || "INACTIVE".equalsIgnoreCase(rs.getString("status"))) {
+                        response.sendRedirect(request.getContextPath()
+                                + "/inventory-request?id=" + itemId + "&error=stock");
+                        return;
+                    }
                 }
             }
-
             try (PreparedStatement ps = con.prepareStatement("""
-                    INSERT INTO inventory_transactions
-                    (item_id, request_id, user_id, transaction_type, quantity,
-                     stock_before, stock_after, remarks, performed_by)
-                    VALUES (?, ?, ?, 'STOCK_OUT', ?, ?, ?, ?, ?)
+                    INSERT INTO inventory_requests
+                        (user_id, item_id, quantity, purpose, status)
+                    VALUES (?, ?, ?, ?, 'PENDING')
                     """)) {
-                ps.setInt(1, itemId);
-                ps.setInt(2, requestId);
-                ps.setInt(3, userId);
-                ps.setInt(4, requestedQuantity);
-                ps.setInt(5, availableQuantity);
-                ps.setInt(6, newAvailableQuantity);
-                ps.setString(7, purpose.isBlank()
-                        ? "Pengambilan inventori direkodkan oleh staf."
-                        : purpose);
-                ps.setInt(8, userId);
+                ps.setInt(1, userId);
+                ps.setInt(2, itemId);
+                ps.setInt(3, requestedQuantity);
+                ps.setString(4, purpose);
                 ps.executeUpdate();
             }
-
-
-            // =================================================
-            // DAPATKAN NAMA PEMOHON
-            // =================================================
-
-            String userName =
-                getUserName(
-                    con,
-                    userId
-                );
-
-
-            if (
-                userName == null
-                ||
-                userName.isBlank()
-            ) {
-
-                userName =
-                    "Seorang staf";
-            }
-
-
-            // =================================================
-            // BINA NAMA BARANG UNTUK NOTIFIKASI
-            //
-            // Contoh:
-            // Binder Clips 25mm
-            // Canon 98 Colour
-            // Glue Stick
-            // =================================================
-
-            String notificationItemName =
-                buildNotificationItemName(
-                    itemName,
-                    itemBrand,
-                    itemSize,
-                    itemColor
-                );
-
-
-            // =================================================
-            // Maklumkan HR tentang rekod stok keluar
-            // =================================================
-
-            String notificationMessage =
-                userName
-                + " telah mengambil "
-                + requestedQuantity
-                + " "
-                + itemUnit
-                + " "
-                + notificationItemName
-                + ".";
-
-
-            // =================================================
-            // CIPTA NOTIFIKASI KEPADA SEMUA HR
-            // =================================================
-            //
-            // PENTING:
-            // Ini ialah bahagian yang sebelum ini tiada.
-            //
-            // reference_type = INVENTORY_REQUEST
-            //
-            // NotificationReadServlet membuka sejarah pengambilan inventori.
-            //
-            // =================================================
-
-            NotificationUtil.createForRole(
-                    con, "HR", null, "INVENTORY_REQUEST",
-                    "Pengambilan Inventori Direkodkan", notificationMessage,
-                    "INVENTORY_REQUEST", requestId);
-
-            ActivityLogUtil.log(
-                con, request, "RECORD_INVENTORY_TAKE",
-                "Merekod pengambilan inventori #" + requestId
-                    + " untuk item " + itemName + " (kuantiti: " + requestedQuantity + ").",
-                "INVENTORY_REQUEST", requestId
-            );
-
-            // =================================================
-            // COMMIT
-            // =================================================
-            //
-            // Rekod pengambilan, perubahan stok dan notifikasi disimpan bersama.
-            //
-            // =================================================
-
-            con.commit();
-
-
-            // =================================================
-            // SUCCESS
-            // =================================================
-
-            response.sendRedirect(
-                request.getContextPath()
-                + "/inventory-requests?success=requested"
-            );
-
-
         } catch (SQLException e) {
-
-            // =================================================
-            // ROLLBACK
-            // =================================================
-
-            if (con != null) {
-
-                try {
-
-                    con.rollback();
-
-                } catch (SQLException ignored) {
-                }
-            }
-
-
-            throw new ServletException(
-                "Tidak dapat merekod pengambilan inventori.",
-                e
-            );
-
-
-        } finally {
-
-            // =================================================
-            // CLOSE CONNECTION
-            // =================================================
-
-            if (con != null) {
-
-                try {
-
-                    con.setAutoCommit(true);
-
-                } catch (SQLException ignored) {
-                }
-
-
-                try {
-
-                    con.close();
-
-                } catch (SQLException ignored) {
-                }
-            }
+            throw new ServletException("Tidak dapat menghantar permohonan inventori.", e);
         }
+        response.sendRedirect(request.getContextPath() + "/inventory-requests?success=requested");
     }
 
 

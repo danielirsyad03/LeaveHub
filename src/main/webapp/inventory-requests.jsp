@@ -70,7 +70,7 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>Rekod Pengambilan Inventori Saya - PKB</title>
+    <title>Permohonan Inventori Saya - PKB</title>
 
     <link
         rel="stylesheet"
@@ -1277,7 +1277,7 @@
                 <div class="inventory-requests-title">
 
                     <h1>
-                        Rekod Pengambilan Inventori Saya
+                        Permohonan Inventori Saya
                     </h1>
 
                     <p>
@@ -1518,7 +1518,7 @@
                 <div class="request-summary-card">
 
                     <span>
-                        Direkodkan
+                        Diluluskan
                     </span>
 
                     <strong>
@@ -1526,7 +1526,7 @@
                     </strong>
 
                     <small>
-                        Pengambilan telah direkodkan
+                        Permohonan telah diluluskan
                     </small>
 
                 </div>
@@ -1614,7 +1614,7 @@
                         href="<%= request.getContextPath() %>/inventory"
                         class="new-inventory-request"
                     >
-                        + Rekod Pengambilan
+                        + Mohon Inventori
                     </a>
 
                 </div>
@@ -1698,7 +1698,7 @@
                                     ) {
 
                                         statusDisplay =
-                                            "Direkodkan";
+                                            "Diluluskan";
 
                                     } else if (
                                         "REJECTED".equalsIgnoreCase(
@@ -2010,11 +2010,11 @@
                                     </div>
 
                                     <strong>
-                                        Tiada Rekod Pengambilan Inventori
+                                        Tiada Permohonan Inventori
                                     </strong>
 
                                     <p>
-                                        Anda belum merekodkan sebarang pengambilan inventori.
+                                        Anda belum menghantar sebarang permohonan inventori.
                                     </p>
 
                                     <a

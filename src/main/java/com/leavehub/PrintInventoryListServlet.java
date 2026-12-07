@@ -71,6 +71,7 @@ public class PrintInventoryListServlet extends HttpServlet {
                 location,
                 status
             FROM inventory_items
+            WHERE is_active = 1
             ORDER BY item_name ASC, item_code ASC
         """;
 
@@ -783,7 +784,18 @@ public class PrintInventoryListServlet extends HttpServlet {
 
                 String condition = safe(rs.getString("item_condition"));
                 String location = safe(rs.getString("location"));
-                String status = normalize(rs.getString("status"));
+                String storedStatus = normalize(rs.getString("status"));
+                String status;
+                if ("INACTIVE".equals(storedStatus)) {
+                    status = "INACTIVE";
+                } else if (availableQuantity <= 0) {
+                    status = "OUT_OF_STOCK";
+                } else if (quantity > 0
+                        && availableQuantity * 100L <= quantity * 20L) {
+                    status = "LOW_STOCK";
+                } else {
+                    status = "AVAILABLE";
+                }
 
                 totalQuantity += quantity;
                 totalAvailable += availableQuantity;

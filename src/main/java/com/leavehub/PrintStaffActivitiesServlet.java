@@ -196,9 +196,9 @@ public class PrintStaffActivitiesServlet extends HttpServlet {
         out.println("<div class=\"title\"><h2>Senarai Aktiviti Staf</h2><p>Rekod penyertaan aktiviti staf mengikut penapis yang dipilih</p></div>");
         out.println("<div class=\"meta\">" + metaBox("Dicetak Oleh", name) + metaBox("Peranan", "HR") + metaBox("Tarikh Cetakan", printDate) + "</div>");
         if (filterText.length() > 0) out.println("<div class=\"filter-info\"><strong>Penapis Cetakan:</strong> " + esc(filterText.toString()) + "</div>");
-        out.println("<div class=\"table-wrapper\"><table><thead><tr><th style=\"width:9%\">Tarikh</th><th style=\"width:20%\">Aktiviti / Butiran</th><th style=\"width:9%\">Jenis</th><th style=\"width:17%\">Nama Staf</th><th style=\"width:15%\">Jabatan</th><th style=\"width:12%\">Tempat</th><th style=\"width:10%\">Penganjur</th><th style=\"width:8%\">Jam Kredit</th></tr></thead><tbody>");
+        out.println("<div class=\"table-wrapper\"><table><thead><tr><th style=\"width:9%\">Tarikh</th><th style=\"width:20%\">Aktiviti / Butiran</th><th style=\"width:9%\">Jenis</th><th style=\"width:17%\">Nama Staf</th><th style=\"width:15%\">Jabatan</th><th style=\"width:12%\">Tempat</th><th style=\"width:10%\">Penganjur</th><th style=\"width:8%\">Jam</th></tr></thead><tbody>");
         out.print(count == 0 ? "<tr><td colspan=\"8\" class=\"empty\">Tiada rekod aktiviti yang sepadan dengan penapis.</td></tr>" : rows.toString());
-        out.println("</tbody></table></div><div class=\"summary\"><strong>Jumlah Rekod Peserta:</strong> " + count + " rekod &nbsp;&nbsp; | &nbsp;&nbsp; <strong>Jumlah Jam Kredit:</strong> " + String.format(java.util.Locale.ROOT, "%.2f", totalHours) + " jam</div><div class=\"footer\">Dokumen ini dijana oleh PKB Staff Management System.</div></main></body></html>");
+        out.println("</tbody></table></div><div class=\"summary\"><strong>Jumlah Rekod Peserta:</strong> " + count + " rekod &nbsp;&nbsp; | &nbsp;&nbsp; <strong>Jumlah Jam:</strong> " + String.format(java.util.Locale.ROOT, "%.2f", totalHours) + " jam</div><div class=\"footer\">Dokumen ini dijana oleh PKB Staff Management System.</div></main></body></html>");
         return count;
     }
 

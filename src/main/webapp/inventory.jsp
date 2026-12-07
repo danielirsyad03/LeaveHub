@@ -3800,7 +3800,7 @@
                                                 class="btn-request"
                                             >
 
-                                                Rekod Ambil
+                                                Mohon Inventori
 
                                             </a>
 

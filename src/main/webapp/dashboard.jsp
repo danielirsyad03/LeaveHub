@@ -260,6 +260,13 @@
     int inventoryItemCount =
             num(request.getAttribute("inventoryItemCount"));
 
+    @SuppressWarnings("unchecked")
+    List<Map<String,Object>> lowStockInventory =
+            (List<Map<String,Object>>) request.getAttribute("lowStockInventory");
+    if (lowStockInventory == null) {
+        lowStockInventory = new java.util.ArrayList<Map<String,Object>>();
+    }
+
 
     // =========================================================
     // KENDERAAN
@@ -4058,6 +4065,33 @@ main.main-content.dashboard-main {
                  QUICK ACCESS
                  ===================================================== -->
 
+            <% if (isHR && !lowStockInventory.isEmpty()) { %>
+            <section class="dashboard-section">
+                <div class="section-heading">
+                    <div>
+                        <h2>Amaran Stok Rendah</h2>
+                        <p><%= lowStockInventory.size() %> item memerlukan semakan stok</p>
+                    </div>
+                    <a href="<%= request.getContextPath() %>/inventory-admin">Pengurusan Inventori →</a>
+                </div>
+                <div class="quick-grid">
+                    <% for (Map<String,Object> lowItem : lowStockInventory) { %>
+                    <a class="quick-card" href="<%= request.getContextPath() %>/inventory-admin">
+                        <span class="quick-icon">⚠</span>
+                        <span class="quick-card-content">
+                            <strong><%= esc(lowItem.get("item_name")) %></strong>
+                            <span>
+                                Kod <%= esc(lowItem.get("item_code")) %> ·
+                                Baki <%= esc(lowItem.get("available_quantity")) %>
+                                <%= esc(lowItem.get("unit")) %>
+                            </span>
+                        </span>
+                    </a>
+                    <% } %>
+                </div>
+            </section>
+            <% } %>
+
             <section class="dashboard-section">
 
                 <div class="section-heading">
@@ -4244,6 +4278,30 @@ main.main-content.dashboard-main {
 
                             <span>
                                 Urus stok syarikat
+                            </span>
+
+                        </span>
+
+                    </a>
+
+
+                    <a
+                        class="quick-card"
+                        href="<%= request.getContextPath() %>/inventory-request-admin"
+                    >
+
+                        <span class="quick-icon">
+                            ✓
+                        </span>
+
+                        <span class="quick-card-content">
+
+                            <strong>
+                                Kelulusan Inventori
+                            </strong>
+
+                            <span>
+                                Semak dan luluskan permohonan inventori staf
                             </span>
 
                         </span>

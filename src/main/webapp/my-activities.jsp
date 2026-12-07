@@ -74,7 +74,7 @@ String contextPath = request.getContextPath();
             <header class="page-header">
                 <div class="page-title">
                 <h1>Aktiviti Saya</h1>
-                <p>Senarai bengkel, latihan, seminar dan jumlah jam kredit anda.</p>
+                <p>Senarai bengkel, latihan, seminar dan jumlah jam anda.</p>
                 </div>
                 <div class="pkb-attendance-header-actions">
                     <%@ include file="includes/header-actions.jspf" %>
@@ -82,12 +82,12 @@ String contextPath = request.getContextPath();
             </header>
             <div class="my-activities-summary">
                 <span class="my-activities-summary-icon" aria-hidden="true">◷</span>
-                <div><span class="my-activities-summary-label">Jumlah Jam Kredit</span><strong><%=total.stripTrailingZeros().toPlainString()%> jam</strong></div>
+                <div><span class="my-activities-summary-label">Jumlah Jam</span><strong><%=total.stripTrailingZeros().toPlainString()%> jam</strong></div>
             </div>
             <section class="my-activities-card">
                 <div class="my-activities-card-header"><h2>Rekod Penyertaan Aktiviti</h2></div>
                 <div class="my-activities-table-wrap"><table class="my-activities-table">
-                    <thead><tr><th>Nama Aktiviti</th><th>Jenis</th><th>Tarikh</th><th>Tempat</th><th>Penganjur</th><th>Jam Kredit</th><th>Butiran</th></tr></thead>
+                    <thead><tr><th>Nama Aktiviti</th><th>Jenis</th><th>Tarikh</th><th>Tempat</th><th>Penganjur</th><th>Jam</th><th>Butiran</th></tr></thead>
                     <tbody>
                     <% if (activities.isEmpty()) { %>
                     <tr><td colspan="7" class="my-activities-empty">Belum ada rekod aktiviti untuk dipaparkan.</td></tr>
@@ -101,7 +101,7 @@ String contextPath = request.getContextPath();
                         <td class="my-activity-hours"><%=myActEsc(activity.get("hours"))%> jam</td>
                         <td><button type="button" class="activity-detail-button" data-detail="activity-detail-<%=myActEsc(activity.get("id"))%>" aria-expanded="false">Lihat Butiran</button></td>
                     </tr>
-                    <tr class="activity-detail-row" id="activity-detail-<%=myActEsc(activity.get("id"))%>" hidden><td colspan="7"><div class="activity-details-grid"><div class="activity-detail-item"><span>Nama aktiviti</span><strong><%=myActEsc(activity.get("title"))%></strong></div><div class="activity-detail-item"><span>Jenis aktiviti</span><strong><%=myActType(activity.get("type"))%></strong></div><div class="activity-detail-item"><span>Tarikh</span><strong><%=myActDate(activity.get("date"))%></strong></div><div class="activity-detail-item"><span>Tempat</span><strong><%=myActEsc(activity.get("location")).isBlank()?"—":myActEsc(activity.get("location"))%></strong></div><div class="activity-detail-item"><span>Penganjur</span><strong><%=myActEsc(activity.get("organizer")).isBlank()?"—":myActEsc(activity.get("organizer"))%></strong></div><div class="activity-detail-item"><span>Jam kredit</span><strong><%=myActEsc(activity.get("hours"))%> jam</strong></div><div class="activity-detail-item activity-detail-description"><span>Penerangan / Catatan</span><strong><%=myActEsc(activity.get("description")).isBlank()?"Tiada penerangan diberikan.":myActEsc(activity.get("description"))%></strong></div></div></td></tr>
+                    <tr class="activity-detail-row" id="activity-detail-<%=myActEsc(activity.get("id"))%>" hidden><td colspan="7"><div class="activity-details-grid"><div class="activity-detail-item"><span>Nama aktiviti</span><strong><%=myActEsc(activity.get("title"))%></strong></div><div class="activity-detail-item"><span>Jenis aktiviti</span><strong><%=myActType(activity.get("type"))%></strong></div><div class="activity-detail-item"><span>Tarikh</span><strong><%=myActDate(activity.get("date"))%></strong></div><div class="activity-detail-item"><span>Tempat</span><strong><%=myActEsc(activity.get("location")).isBlank()?"—":myActEsc(activity.get("location"))%></strong></div><div class="activity-detail-item"><span>Penganjur</span><strong><%=myActEsc(activity.get("organizer")).isBlank()?"—":myActEsc(activity.get("organizer"))%></strong></div><div class="activity-detail-item"><span>Jam</span><strong><%=myActEsc(activity.get("hours"))%> jam</strong></div><div class="activity-detail-item activity-detail-description"><span>Penerangan / Catatan</span><strong><%=myActEsc(activity.get("description")).isBlank()?"Tiada penerangan diberikan.":myActEsc(activity.get("description"))%></strong></div></div></td></tr>
                     <% } } %>
                     </tbody>
                 </table></div>

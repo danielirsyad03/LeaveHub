@@ -975,6 +975,16 @@ public class InventoryAdminServlet extends HttpServlet {
                 }
             }
 
+            InventoryStockAlertUtil.notifyIfBecameLow(
+                    con,
+                    newItemId,
+                    itemName,
+                    "AVAILABLE",
+                    status,
+                    availableQuantity,
+                    unit
+            );
+
 
             // =================================================
             // INITIAL STOCK TRANSACTION
@@ -1376,6 +1386,11 @@ public class InventoryAdminServlet extends HttpServlet {
                         availableQuantity,
                         quantity
                     );
+            String oldStockStatus =
+                    calculateStockStatus(
+                        oldAvailableQuantity,
+                        oldQuantity
+                    );
 
 
             // =================================================
@@ -1497,6 +1512,16 @@ public class InventoryAdminServlet extends HttpServlet {
                     );
                 }
             }
+
+            InventoryStockAlertUtil.notifyIfBecameLow(
+                    con,
+                    id,
+                    itemName,
+                    oldStockStatus,
+                    status,
+                    availableQuantity,
+                    unit
+            );
 
 
             // =================================================
@@ -1717,7 +1742,8 @@ public class InventoryAdminServlet extends HttpServlet {
                     item_name,
                     quantity,
                     available_quantity,
-                    unit
+                    unit,
+                    status
 
                 FROM inventory_items
 
@@ -1734,6 +1760,7 @@ public class InventoryAdminServlet extends HttpServlet {
 
             int currentQuantity;
             int currentAvailable;
+            String currentStatus;
 
 
             try (
@@ -1781,6 +1808,11 @@ public class InventoryAdminServlet extends HttpServlet {
                             rs.getInt(
                                 "available_quantity"
                             );
+
+                    currentStatus = calculateStockStatus(
+                            currentAvailable,
+                            currentQuantity
+                    );
 
                     unit =
                             rs.getString(
@@ -1835,7 +1867,8 @@ public class InventoryAdminServlet extends HttpServlet {
 
             String newStatus =
                     calculateStockStatus(
-                        newAvailable
+                        newAvailable,
+                        newQuantity
                     );
 
 
@@ -1896,6 +1929,16 @@ public class InventoryAdminServlet extends HttpServlet {
                     );
                 }
             }
+
+            InventoryStockAlertUtil.notifyIfBecameLow(
+                    con,
+                    itemId,
+                    itemName,
+                    currentStatus,
+                    newStatus,
+                    newAvailable,
+                    unit
+            );
 
 
             // =================================================

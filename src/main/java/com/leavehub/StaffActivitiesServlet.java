@@ -126,8 +126,8 @@ public class StaffActivitiesServlet extends HttpServlet {
         String organizer = clean(req.getParameter("organizer"));
         String description = clean(req.getParameter("description"));
         BigDecimal hours;
-        try { hours = new BigDecimal(required(req.getParameter("hours"), "Jumlah jam kredit")); }
-        catch (NumberFormatException ex) { throw new IllegalArgumentException("Jumlah jam kredit tidak sah."); }
+        try { hours = new BigDecimal(required(req.getParameter("hours"), "Jumlah jam")); }
+        catch (NumberFormatException ex) { throw new IllegalArgumentException("Jumlah jam tidak sah."); }
         if (hours.compareTo(BigDecimal.ZERO) <= 0 || hours.compareTo(new BigDecimal("999.99")) > 0)
             throw new IllegalArgumentException("Jumlah jam mesti melebihi 0 dan tidak boleh melebihi 999.99.");
         String[] rawStaffIds = req.getParameterValues("staffIds");

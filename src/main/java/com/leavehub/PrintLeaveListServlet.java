@@ -122,6 +122,12 @@ public class PrintLeaveListServlet extends HttpServlet {
                 || Boolean.TRUE.equals(session.getAttribute("canBeLeaveApprover"));
         boolean isHOD = isUnitHead || isLeaveApprover;
         String requestedView = req.getParameter("view");
+        String requestedStatus = req.getParameter("status");
+        if (requestedStatus == null) requestedStatus = "";
+        requestedStatus = requestedStatus.trim().toUpperCase(java.util.Locale.ROOT);
+        String printSearch = req.getParameter("search");
+        if (printSearch == null) printSearch = "";
+        printSearch = printSearch.trim();
         if (("support".equals(requestedView) && !isUnitHead)
                 || ("approver".equals(requestedView) && !isLeaveApprover)) {
             resp.sendError(HttpServletResponse.SC_FORBIDDEN);
@@ -231,10 +237,13 @@ public class PrintLeaveListServlet extends HttpServlet {
         // =====================================================
 
         String sql;
+        boolean hasRoleWhere = false;
 
 
         if ("support".equals(requestedView)
                 || (requestedView == null && isUnitHead && !isLeaveApprover)) {
+
+            hasRoleWhere = true;
 
             sql =
                     baseSql
@@ -250,6 +259,8 @@ public class PrintLeaveListServlet extends HttpServlet {
 
         } else if ("approver".equals(requestedView)
                 || (requestedView == null && isLeaveApprover)) {
+
+            hasRoleWhere = true;
 
             sql = baseSql + """
 
@@ -270,6 +281,37 @@ public class PrintLeaveListServlet extends HttpServlet {
                         l.submitted_at DESC
 
                     """;
+        }
+
+        String printStatusCondition = switch (requestedStatus) {
+            case "PENDING" -> "l.status IN ('PENDING','PENDING_HEAD','PENDING_ADMIN','PENDING_MANAGEMENT')";
+            case "APPROVED" -> "l.status = 'APPROVED'";
+            case "REJECTED" -> "l.status = 'REJECTED'";
+            case "CANCELLED" -> "l.status = 'CANCELLED'";
+            case "COMPLETED" -> "l.status IN ('APPROVED','REJECTED')";
+            default -> "";
+        };
+
+        java.util.List<String> printConditions = new java.util.ArrayList<>();
+        if (!printStatusCondition.isEmpty()) {
+            printConditions.add(printStatusCondition);
+        }
+        if (!printSearch.isBlank()) {
+            printConditions.add("(LOWER(COALESCE(u.name,'')) LIKE ?"
+                    + " OR LOWER(COALESCE(u.position,'')) LIKE ?"
+                    + " OR LOWER(COALESCE(u.department,'')) LIKE ?"
+                    + " OR LOWER(COALESCE(lt.leave_type_name,l.leave_type,'')) LIKE ?"
+                    + " OR LOWER(COALESCE(l.other_leave_type,'')) LIKE ?"
+                    + " OR LOWER(COALESCE(l.application_no,'')) LIKE ?)");
+        }
+
+        if (!printConditions.isEmpty()) {
+            int orderByIndex = sql.toUpperCase(java.util.Locale.ROOT).lastIndexOf("ORDER BY");
+            String beforeOrder = sql.substring(0, orderByIndex).stripTrailing();
+            sql = beforeOrder
+                    + (hasRoleWhere ? " AND " : " WHERE ")
+                    + String.join(" AND ", printConditions)
+                    + " " + sql.substring(orderByIndex);
         }
 
 
@@ -302,13 +344,20 @@ public class PrintLeaveListServlet extends HttpServlet {
             // HOD PARAMETER
             // =================================================
 
+            int parameterIndex = 1;
             if ("support".equals(requestedView)
                     || (requestedView == null && isUnitHead && !isLeaveApprover)) {
-                ps.setInt(1, currentUserId);
+                ps.setInt(parameterIndex++, currentUserId);
             } else if ("approver".equals(requestedView)
                     || (requestedView == null && isLeaveApprover)) {
-                ps.setInt(1, currentUserId);
-                ps.setInt(2, currentUserId);
+                ps.setInt(parameterIndex++, currentUserId);
+                ps.setInt(parameterIndex++, currentUserId);
+            }
+            if (!printSearch.isBlank()) {
+                String searchPattern = "%" + printSearch.toLowerCase(java.util.Locale.ROOT) + "%";
+                for (int i = 0; i < 6; i++) {
+                    ps.setString(parameterIndex++, searchPattern);
+                }
             }
 
 
@@ -2435,15 +2484,30 @@ public class PrintLeaveListServlet extends HttpServlet {
 
 
             case "SUPPORTED":
+            case "APPROVED":
 
                 return
                     "Disokong";
 
 
             case "NOT_SUPPORTED":
+            case "REJECTED":
 
                 return
                     "Tidak Disokong";
+
+
+            case "NOT_APPLICABLE":
+
+                return
+                    "Tidak Diperlukan";
+
+
+            case "CANCELLED":
+            case "CANCELED":
+
+                return
+                    "Dibatalkan";
 
 
             case "PENDING":

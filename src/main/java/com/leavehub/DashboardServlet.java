@@ -372,6 +372,10 @@ public class DashboardServlet extends HttpServlet {
                 "inventoryItemCount",
                 0
             );
+            req.setAttribute(
+                "lowStockInventory",
+                new ArrayList<Map<String, Object>>()
+            );
 
             // =================================================
             // DEFAULT LEAVE LISTS
@@ -1774,6 +1778,75 @@ public class DashboardServlet extends HttpServlet {
                 "SELECT COUNT(*) FROM inventory_items"
             )
         );
+
+        List<Map<String, Object>> lowStockInventory =
+                loadLowStockInventory(con);
+        ensureLowStockNotifications(con, lowStockInventory);
+        req.setAttribute("lowStockInventory", lowStockInventory);
+        req.setAttribute("lowStockInventoryCount", lowStockInventory.size());
+    }
+
+    private void ensureLowStockNotifications(
+            Connection con,
+            List<Map<String, Object>> lowStockInventory)
+            throws SQLException {
+        String existsSql = """
+                SELECT 1
+                FROM notifications
+                WHERE notification_type = 'LOW_INVENTORY_STOCK'
+                  AND reference_type = 'INVENTORY_LOW_STOCK'
+                  AND reference_id = ?
+                LIMIT 1
+                """;
+        for (Map<String, Object> item : lowStockInventory) {
+            int itemId = ((Number) item.get("id")).intValue();
+            boolean exists;
+            try (PreparedStatement ps = con.prepareStatement(existsSql)) {
+                ps.setInt(1, itemId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    exists = rs.next();
+                }
+            }
+            if (!exists) {
+                InventoryStockAlertUtil.notifyIfBecameLow(
+                        con,
+                        itemId,
+                        String.valueOf(item.get("item_name")),
+                        "AVAILABLE",
+                        "LOW_STOCK",
+                        ((Number) item.get("available_quantity")).intValue(),
+                        String.valueOf(item.get("unit"))
+                );
+            }
+        }
+    }
+
+    private List<Map<String, Object>> loadLowStockInventory(Connection con)
+            throws SQLException {
+        List<Map<String, Object>> items = new ArrayList<>();
+        String sql = """
+                SELECT id, item_code, item_name, quantity, available_quantity, unit
+                FROM inventory_items
+                WHERE is_active = 1
+                  AND available_quantity > 0
+                  AND quantity > 0
+                  AND available_quantity * 100 <= quantity * 20
+                ORDER BY available_quantity ASC, item_name ASC
+                """;
+        try (PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Map<String, Object> item = new HashMap<>();
+                item.put("id", rs.getInt("id"));
+                item.put("item_code", rs.getString("item_code"));
+                item.put("item_name", rs.getString("item_name"));
+                item.put("quantity", rs.getInt("quantity"));
+                item.put("available_quantity", rs.getInt("available_quantity"));
+                item.put("unit", rs.getString("unit"));
+                items.add(item);
+            }
+        }
+        return items;
     }
 
 

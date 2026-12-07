@@ -1201,12 +1201,42 @@
         @media (max-width: 700px) {
 
             .inventory-requests-header {
-                align-items: stretch;
-                flex-direction: column;
+                position: relative;
+                display: block;
+                min-height: 48px;
+                margin: 0 0 18px;
+                padding: 0;
+            }
+
+            .inventory-requests-title {
+                width: calc(100% - 106px);
+                max-width: calc(100% - 106px);
             }
 
             .inventory-header-actions {
+                position: absolute;
+                top: 0;
+                right: 0;
+                width: 98px;
+                gap: 7px;
                 justify-content: flex-end;
+            }
+
+            .inventory-notification-button,
+            .inventory-user-chip {
+                width: 42px;
+                height: 42px;
+                min-height: 42px;
+                flex: 0 0 42px;
+            }
+
+            .inventory-user-chip {
+                justify-content: center;
+                padding: 4px;
+            }
+
+            .inventory-user-info {
+                display: none;
             }
 
             .request-summary {
@@ -1231,12 +1261,14 @@
                 font-size: 24px;
             }
 
-            .inventory-user-info span {
-                display: none;
+            .inventory-requests-title h1 {
+                font-size: 23px;
+                line-height: 1.2;
             }
 
-            .inventory-user-chip {
-                padding-right: 10px;
+            .inventory-requests-title p {
+                font-size: 12px;
+                line-height: 1.4;
             }
 
             .request-summary-card {

@@ -112,7 +112,7 @@ String filterDateTo = request.getAttribute("filterDateTo") == null ? "" : String
         .activity-table-actions form{margin:0}.activity-edit-link{color:#8d1f2d;font-weight:600;text-decoration:none}
         .activity-empty{text-align:center;padding:30px!important;color:#788294!important}
         @media(max-width:900px){.activity-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-        @media(max-width:700px){.page-header{display:block;padding-top:54px}.page-title{padding-right:0}.pkb-attendance-header-actions{top:0;right:0}}
+        @media(max-width:650px){.page-header{position:relative;display:block;min-height:48px;margin:0 0 18px;padding:0}.page-title{width:calc(100% - 106px);max-width:calc(100% - 106px);padding:0}.page-title h1{width:100%;font-size:23px;line-height:1.2}.page-title p{width:100%;margin-top:5px;font-size:12px;line-height:1.4}.pkb-attendance-header-actions{position:absolute;top:0;right:0;width:98px}.pkb-attendance-header-actions .pkb-user-name{display:none!important}}
         @media(max-width:600px){.staff-activities-page{padding:0 0 24px}.activity-card-body{padding:15px}.activity-form-grid{grid-template-columns:1fr}.activity-field.wide{grid-column:auto}.page-title h1{font-size:23px}.page-title p{font-size:12px}}
     </style>
 </head>

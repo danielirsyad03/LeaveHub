@@ -67,7 +67,7 @@
         .empty-state h3{margin:0 0 6px;color:#303a4c;font-size:15px}
         .empty-state p{max-width:410px;margin:0 auto 17px;color:#8791a0;font-size:11px;line-height:1.6}
         @media(max-width:950px){.phone-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.application-details{grid-template-columns:repeat(2,minmax(0,1fr))}}
-        @media(max-width:650px){.phone-page-header{flex-direction:column;align-items:stretch;margin-bottom:18px}.phone-page-title h1{font-size:23px}.phone-summary{gap:9px;margin-bottom:14px}.summary-card{min-height:78px;padding:12px}.summary-value{font-size:22px}.list-panel-header{align-items:flex-start;padding:15px}.phone-application{padding:15px}.application-top{flex-direction:column;gap:10px}.application-details{gap:10px;padding:11px}.application-actions,.review-form{flex-wrap:wrap}.review-form input{flex-basis:100%}.review-form .phone-btn{flex:1}.phone-page{padding:0}}
+        @media(max-width:700px){.main-content{width:auto;max-width:100%;min-width:0;margin-left:0;padding:74px 13px 28px}.phone-page{width:100%;max-width:100%;padding:0}.phone-page-header{position:relative;display:block;min-height:48px;padding-right:100px;margin-bottom:18px}.phone-page-title{width:100%;min-width:0}.phone-page-title h1{font-size:23px;line-height:1.2}.phone-page-title p{font-size:13px;line-height:1.45}.phone-page-header>.header-actions{position:absolute;top:0;right:0;display:flex;align-items:center;gap:8px}.phone-page-tools{margin-top:14px}.phone-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:14px}.summary-card{min-height:78px;padding:12px}.summary-value{font-size:22px}.list-panel-header{align-items:flex-start;padding:15px}.phone-application{padding:15px}.application-top{flex-direction:column;gap:10px}.application-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:11px}.application-actions,.review-form{flex-wrap:wrap}.review-form input{flex-basis:100%}.review-form .phone-btn{flex:1}}
     </style>
 </head>
 <body>
@@ -79,10 +79,8 @@
                 <h1><%= admin ? "Kelulusan Permohonan Telefon Pintar" : "Permohonan Telefon Pintar Saya" %></h1>
                 <p><%= admin ? "Semak butiran permohonan staf dan rekod keputusan pentadbiran." : "Semak status, butiran dan borang permohonan telefon pintar anda." %></p>
             </div>
-            <div style="display:flex;align-items:center;gap:12px">
-                <% if (!admin) { %><a class="phone-btn" href="<%= request.getContextPath() %>/phone-apply">+ Permohonan Baharu</a><% } %>
-                <div class="header-actions"><%@ include file="includes/header-actions.jspf" %></div>
-            </div>
+            <% if (!admin) { %><div class="phone-page-tools"><a class="phone-btn" href="<%= request.getContextPath() %>/phone-apply">+ Permohonan Baharu</a></div><% } %>
+            <div class="header-actions"><%@ include file="includes/header-actions.jspf" %></div>
         </header>
 
         <section class="phone-summary" aria-label="Ringkasan permohonan">

@@ -43,7 +43,7 @@
         .phone-btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
         .phone-btn.secondary{border-color:#dce1e8;background:#fff;color:#586477}
         @media(max-width:800px){.phone-grid{gap:14px}.phone-page-header{gap:16px}}
-        @media(max-width:650px){.phone-page-header{flex-direction:column;align-items:stretch;margin-bottom:18px}.phone-page-title h1{font-size:23px}.phone-grid{grid-template-columns:1fr;gap:13px}.phone-card-heading,.phone-form-body{padding:18px}.form-footer{align-items:stretch;flex-direction:column}.form-footer .phone-btn{width:100%;box-sizing:border-box}.phone-page{padding:0}}
+        @media(max-width:700px){.main-content{width:auto;max-width:100%;min-width:0;margin-left:0;padding:74px 13px 28px}.phone-page{width:100%;max-width:100%;padding:0}.phone-page-header{position:relative;display:block;min-height:48px;padding-right:100px;margin-bottom:18px}.phone-page-title{width:100%;min-width:0}.phone-page-title h1{font-size:23px;line-height:1.2}.phone-page-title p{font-size:13px;line-height:1.45}.phone-page-header>.header-actions{position:absolute;top:0;right:0;display:flex;align-items:center;gap:8px}.phone-grid{grid-template-columns:1fr;gap:13px}.phone-card-heading,.phone-form-body{padding:18px}.form-footer{align-items:stretch;flex-direction:column}.form-footer .phone-btn{width:100%;box-sizing:border-box}}
     </style>
 </head>
 <body>

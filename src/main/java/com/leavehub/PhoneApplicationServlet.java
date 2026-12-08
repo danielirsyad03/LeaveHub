@@ -62,6 +62,7 @@ public class PhoneApplicationServlet extends HttpServlet {
         String path = request.getServletPath();
 
         try (Connection connection = DBConnection.getConnection()) {
+            PhoneDeviceAvailabilityUtil.releaseExpiredAssignments(connection);
             if ("/phone-apply".equals(path)) {
                 try (PreparedStatement statement = connection.prepareStatement(
                         "SELECT name, position FROM users WHERE id = ?")) {
@@ -150,6 +151,7 @@ public class PhoneApplicationServlet extends HttpServlet {
         String path = request.getServletPath();
 
         try (Connection connection = DBConnection.getConnection()) {
+            PhoneDeviceAvailabilityUtil.releaseExpiredAssignments(connection);
             if ("/phone-devices".equals(path)) {
                 if (!requireHr(request, response)) return;
                 saveDevice(request, response, connection);

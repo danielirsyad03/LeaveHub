@@ -148,6 +148,9 @@ List<Map<String, Object>> logs =
                  case "CHANGE_PASSWORD":
                      return "Tukar Kata Laluan";
 
+                 case "RESET_TEMP_PASSWORD":
+                     return "Tetapkan Semula Kata Laluan Sementara";
+
                  // =================================================
                  // KEHADIRAN
                  // =================================================
@@ -350,6 +353,9 @@ List<Map<String, Object>> logs =
                  case "UPDATE_PHONE_DEVICE_STATUS":
                      return "Kemaskini Status Peranti Telefon Pintar";
 
+                 case "AUTO_RELEASE_PHONE_DEVICE":
+                     return "Telefon Pintar Tersedia Semula Secara Automatik";
+
 
                  // =================================================
                  // CETAK
@@ -474,6 +480,9 @@ List<Map<String, Object>> logs =
 
                 case "MANAGEMENT":
                     return "Pengurusan";
+
+                case "SYSTEM":
+                    return "Sistem";
 
                 default:
                     return roleValue.isBlank()

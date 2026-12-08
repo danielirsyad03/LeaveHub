@@ -76,6 +76,8 @@ public class DashboardServlet extends HttpServlet {
                     DBConnection.getConnection()
         ) {
 
+            PhoneDeviceAvailabilityUtil.releaseExpiredAssignments(con);
+
             // =================================================
             // USER
             // =================================================

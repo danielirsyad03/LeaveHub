@@ -308,6 +308,12 @@ public class DashboardServlet extends HttpServlet {
                 role
             );
 
+            req.setAttribute("myPendingPhoneApplicationCount", 0);
+            req.setAttribute("pendingPhoneApplicationCount", 0);
+            req.setAttribute("myRecentPhoneApplications", new ArrayList<Map<String, Object>>());
+            req.setAttribute("organizationRecentPhoneApplications", new ArrayList<Map<String, Object>>());
+            loadPhoneApplicationDashboard(con, req, userId, role);
+
 
             // =================================================
             // DEFAULT ROLE VALUES
@@ -1790,33 +1796,40 @@ public class DashboardServlet extends HttpServlet {
             Connection con,
             List<Map<String, Object>> lowStockInventory)
             throws SQLException {
-        String existsSql = """
-                SELECT 1
-                FROM notifications
-                WHERE notification_type = 'LOW_INVENTORY_STOCK'
-                  AND reference_type = 'INVENTORY_LOW_STOCK'
-                  AND reference_id = ?
-                LIMIT 1
+        String missingRecipientsSql = """
+                SELECT u.id
+                FROM users u
+                WHERE UPPER(TRIM(u.role)) = 'HR'
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM notifications n
+                      WHERE n.user_id = u.id
+                        AND n.notification_type = 'LOW_INVENTORY_STOCK'
+                        AND n.reference_type = 'INVENTORY_LOW_STOCK'
+                        AND n.reference_id = ?
+                  )
+                ORDER BY u.id
                 """;
         for (Map<String, Object> item : lowStockInventory) {
             int itemId = ((Number) item.get("id")).intValue();
-            boolean exists;
-            try (PreparedStatement ps = con.prepareStatement(existsSql)) {
+            String itemName = String.valueOf(item.get("item_name"));
+            int available = ((Number) item.get("available_quantity")).intValue();
+            String unit = String.valueOf(item.get("unit"));
+            String message = itemName + " kini mempunyai baki stok rendah: "
+                    + available + " " + unit + ". Sila semak dan tambah stok jika perlu.";
+            try (PreparedStatement ps = con.prepareStatement(missingRecipientsSql)) {
                 ps.setInt(1, itemId);
+                List<Integer> missingUserIds = new ArrayList<>();
                 try (ResultSet rs = ps.executeQuery()) {
-                    exists = rs.next();
+                    while (rs.next()) {
+                        missingUserIds.add(rs.getInt("id"));
+                    }
                 }
-            }
-            if (!exists) {
-                InventoryStockAlertUtil.notifyIfBecameLow(
-                        con,
-                        itemId,
-                        String.valueOf(item.get("item_name")),
-                        "AVAILABLE",
-                        "LOW_STOCK",
-                        ((Number) item.get("available_quantity")).intValue(),
-                        String.valueOf(item.get("unit"))
-                );
+                for (Integer missingUserId : missingUserIds) {
+                    NotificationUtil.create(con, missingUserId,
+                            "LOW_INVENTORY_STOCK", "Amaran Stok Inventori Rendah",
+                            message, "INVENTORY_LOW_STOCK", itemId);
+                }
             }
         }
     }
@@ -1849,6 +1862,49 @@ public class DashboardServlet extends HttpServlet {
         return items;
     }
 
+
+
+    // =========================================================
+    // SMARTPHONE APPLICATION DASHBOARD
+    // =========================================================
+
+    private void loadPhoneApplicationDashboard(
+            Connection con,
+            HttpServletRequest req,
+            int userId,
+            String role)
+            throws SQLException {
+
+        req.setAttribute("myPendingPhoneApplicationCount", queryCount(con,
+                "SELECT COUNT(*) FROM phone_applications WHERE user_id = ? AND status = 'PENDING'", userId));
+        if ("HR".equals(role)) {
+            req.setAttribute("pendingPhoneApplicationCount", queryCount(con,
+                    "SELECT COUNT(*) FROM phone_applications WHERE status = 'PENDING'"));
+        }
+
+        String scope = "HR".equals(role) ? "" : "WHERE a.user_id = ?";
+        String sql = "SELECT a.id,a.application_no,a.device_model,a.start_date,a.end_date,a.status,u.name AS applicant_name "
+                + "FROM phone_applications a JOIN users u ON u.id=a.user_id " + scope
+                + " ORDER BY a.created_at DESC,a.id DESC LIMIT 5";
+        List<Map<String, Object>> applications = new ArrayList<>();
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            if (!"HR".equals(role)) ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Map<String, Object> item = new HashMap<>();
+                    item.put("id", rs.getInt("id"));
+                    item.put("applicationNo", rs.getString("application_no"));
+                    item.put("deviceModel", rs.getString("device_model"));
+                    item.put("startDate", rs.getDate("start_date"));
+                    item.put("endDate", rs.getDate("end_date"));
+                    item.put("status", rs.getString("status"));
+                    item.put("applicantName", rs.getString("applicant_name"));
+                    applications.add(item);
+                }
+            }
+        }
+        req.setAttribute("HR".equals(role) ? "organizationRecentPhoneApplications" : "myRecentPhoneApplications", applications);
+    }
 
 
     // =========================================================

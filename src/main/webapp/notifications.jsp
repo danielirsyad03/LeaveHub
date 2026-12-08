@@ -51,6 +51,10 @@
             value.contains("REVIEW")
             ||
             value.contains("PENDING")
+            ||
+            value.contains("PHONE_APPLICATION")
+            ||
+            value.contains("LOW_INVENTORY_STOCK")
         ) {
             return "pending";
         }

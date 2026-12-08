@@ -335,6 +335,21 @@ List<Map<String, Object>> logs =
                  case "DELETE_VEHICLE":
                      return "Padam Kenderaan";
 
+                 case "CREATE_PHONE_APPLICATION":
+                     return "Hantar Permohonan Telefon Pintar";
+
+                 case "APPROVE_PHONE_APPLICATION":
+                     return "Lulus Permohonan Telefon Pintar";
+
+                 case "REJECT_PHONE_APPLICATION":
+                     return "Tolak Permohonan Telefon Pintar";
+
+                 case "CREATE_PHONE_DEVICE":
+                     return "Daftar Peranti Telefon Pintar";
+
+                 case "UPDATE_PHONE_DEVICE_STATUS":
+                     return "Kemaskini Status Peranti Telefon Pintar";
+
 
                  // =================================================
                  // CETAK
@@ -519,6 +534,12 @@ List<Map<String, Object>> logs =
 
                 case "VEHICLE_APPLICATION":
                     return "Permohonan Kenderaan";
+
+                case "PHONE_APPLICATION":
+                    return "Permohonan Telefon Pintar";
+
+                case "PHONE_DEVICE":
+                    return "Peranti Telefon Pintar";
 
                 case "VEHICLE_APPLICATION_CHANGE":
                     return "Perubahan Tempahan Kenderaan";

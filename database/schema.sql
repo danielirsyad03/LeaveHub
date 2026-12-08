@@ -560,6 +560,48 @@ CREATE TABLE `vehicle_application_changes` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- Staff applications and administration approval for company smartphones.
+CREATE TABLE `phone_devices` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `asset_code` varchar(50) NOT NULL,
+  `device_model` varchar(180) NOT NULL,
+  `serial_no` varchar(120) NOT NULL,
+  `imei` varchar(40) NOT NULL,
+  `availability_status` enum('AVAILABLE','PENDING','ASSIGNED','INACTIVE') NOT NULL DEFAULT 'AVAILABLE',
+  `created_by` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_phone_device_asset` (`asset_code`),
+  UNIQUE KEY `uq_phone_device_serial` (`serial_no`),
+  UNIQUE KEY `uq_phone_device_imei` (`imei`),
+  KEY `idx_phone_device_status` (`availability_status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `phone_applications` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `application_no` varchar(50) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `device_id` int(11) DEFAULT NULL,
+  `identity_no` varchar(30) NOT NULL,
+  `device_model` varchar(180) NOT NULL,
+  `serial_no` varchar(120) NOT NULL,
+  `imei` varchar(40) NOT NULL,
+  `phone_no` varchar(30) NOT NULL,
+  `start_date` date NOT NULL,
+  `end_date` date NOT NULL,
+  `purpose` text NOT NULL,
+  `status` enum('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING',
+  `admin_remarks` text DEFAULT NULL,
+  `reviewed_by` int(11) DEFAULT NULL,
+  `reviewed_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_phone_application_no` (`application_no`),
+  KEY `idx_phone_user` (`user_id`),
+  KEY `idx_phone_status` (`status`),
+  KEY `idx_phone_application_device` (`device_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 --
 -- Indexes for dumped tables
 --

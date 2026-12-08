@@ -290,6 +290,12 @@
     int pendingVehicleApplicationCount =
             num(request.getAttribute("pendingVehicleApplicationCount"));
 
+    int myPendingPhoneApplicationCount =
+            num(request.getAttribute("myPendingPhoneApplicationCount"));
+
+    int pendingPhoneApplicationCount =
+            num(request.getAttribute("pendingPhoneApplicationCount"));
+
 
     // =========================================================
     // LIST
@@ -339,6 +345,14 @@
     List<Map<String,Object>> organizationRecentVehicleApplications =
             (List<Map<String,Object>>)
                     request.getAttribute("organizationRecentVehicleApplications");
+
+    @SuppressWarnings("unchecked")
+    List<Map<String,Object>> myRecentPhoneApplications =
+            (List<Map<String,Object>>) request.getAttribute("myRecentPhoneApplications");
+
+    @SuppressWarnings("unchecked")
+    List<Map<String,Object>> organizationRecentPhoneApplications =
+            (List<Map<String,Object>>) request.getAttribute("organizationRecentPhoneApplications");
 
     @SuppressWarnings("unchecked")
     List<Map<String,Object>> activeVehicles =
@@ -396,6 +410,12 @@
         organizationRecentVehicleApplications =
                 new java.util.ArrayList<Map<String,Object>>();
 
+    if (myRecentPhoneApplications == null)
+        myRecentPhoneApplications = new java.util.ArrayList<Map<String,Object>>();
+
+    if (organizationRecentPhoneApplications == null)
+        organizationRecentPhoneApplications = new java.util.ArrayList<Map<String,Object>>();
+
     if (activeVehicles == null)
         activeVehicles =
                 new java.util.ArrayList<Map<String,Object>>();
@@ -434,26 +454,33 @@
             ? organizationRecentVehicleApplications
             : myRecentVehicleApplications;
 
+    List<Map<String,Object>> phoneApplicationRows = isHR
+            ? organizationRecentPhoneApplications
+            : myRecentPhoneApplications;
+
 
     int attentionCount = 0;
 
     if (isHR) {
         attentionCount =
                 organizationPendingCount
-                + pendingVehicleApplicationCount;
+                + pendingVehicleApplicationCount
+                + pendingPhoneApplicationCount;
 
     } else if (isHOD) {
-        attentionCount = hodPendingReviewCount;
+        attentionCount = hodPendingReviewCount + myPendingPhoneApplicationCount;
 
     } else if (isManagement) {
         attentionCount =
                 managementPendingCount
-                + myPendingVehicleApplicationCount;
+                + myPendingVehicleApplicationCount
+                + myPendingPhoneApplicationCount;
 
     } else {
         attentionCount =
                 myPending
-                + myPendingVehicleApplicationCount;
+                + myPendingVehicleApplicationCount
+                + myPendingPhoneApplicationCount;
     }
 %>
 
@@ -3915,6 +3942,51 @@ main.main-content.dashboard-main {
 
                 </div>
 
+            </section>
+
+
+            <!-- =====================================================
+                 SMARTPHONE APPLICATIONS
+                 ===================================================== -->
+
+            <section class="dashboard-section">
+                <div class="section-heading">
+                    <div>
+                        <h2><%= isHR ? "Permohonan Telefon Pintar Terkini" : "Permohonan Telefon Pintar Saya" %></h2>
+                        <p><%= isHR ? "Permohonan staf yang menunggu atau telah diproses" : "Rekod permohonan peranti telefon pintar anda" %></p>
+                    </div>
+                    <a href="<%= request.getContextPath() %><%= isHR ? "/phone-approval" : "/my-phone-applications" %>">
+                        <%= isHR ? "Urus Permohonan" : "Lihat Permohonan Saya" %> →
+                    </a>
+                </div>
+                <div class="table-card dashboard-data-card">
+                    <table class="dashboard-table">
+                        <thead><tr>
+                            <% if (isHR) { %><th>Pemohon</th><% } %>
+                            <th>Model Telefon</th><th>No. Permohonan</th><th>Tempoh</th><th>Status</th><th>Borang</th>
+                        </tr></thead>
+                        <tbody>
+                        <% if (phoneApplicationRows.isEmpty()) { %>
+                            <tr><td colspan="<%= isHR ? 6 : 5 %>" class="empty-row">Tiada permohonan telefon pintar terkini.</td></tr>
+                        <% } else {
+                            int phoneDisplayCount = 0;
+                            for (Map<String,Object> phoneApplication : phoneApplicationRows) {
+                                if (phoneDisplayCount++ >= 5) break;
+                                Object phoneStatus = phoneApplication.get("status");
+                        %>
+                            <tr>
+                                <% if (isHR) { %><td><strong><%= esc(phoneApplication.get("applicantName")) %></strong></td><% } %>
+                                <td><strong><%= esc(phoneApplication.get("deviceModel")) %></strong></td>
+                                <td><%= esc(phoneApplication.get("applicationNo")) %></td>
+                                <td><%= esc(phoneApplication.get("startDate")) %> hingga <%= esc(phoneApplication.get("endDate")) %></td>
+                                <td><span class="status <%= statusClass(phoneStatus) %>"><%= esc(statusLabel(phoneStatus)) %></span></td>
+                                <td><a href="<%= request.getContextPath() %>/phone-print?id=<%= esc(phoneApplication.get("id")) %>">Cetak →</a></td>
+                            </tr>
+                        <%  }
+                           } %>
+                        </tbody>
+                    </table>
+                </div>
             </section>
 
 

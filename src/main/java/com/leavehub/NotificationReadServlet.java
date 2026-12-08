@@ -424,6 +424,23 @@ public class NotificationReadServlet extends HttpServlet {
 
 
         // =====================================================
+        // SMARTPHONE APPLICATION
+        // =====================================================
+
+        if (
+            referenceType != null
+            &&
+            "PHONE_APPLICATION".equalsIgnoreCase(referenceType)
+        ) {
+            response.sendRedirect(
+                request.getContextPath()
+                + ("HR".equals(role) ? "/phone-approval" : "/my-phone-applications")
+            );
+            return;
+        }
+
+
+        // =====================================================
         // VEHICLE REQUEST
         // =====================================================
 

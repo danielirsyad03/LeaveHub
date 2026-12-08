@@ -34,6 +34,10 @@ Install JDK 17 or newer, Eclipse IDE for Enterprise Java and Web Developers, Apa
 3. In MySQL Workbench or phpMyAdmin, select the `leavehub` database and import `database/schema.sql`.
 4. The checked-in schema file creates the database structure only; it contains no starter account records. Restore an authorized database backup or provision accounts through your established administration process.
 
+### Updating an existing database
+
+If LeaveHub is already running with existing data, apply the SQL migrations in `database/migrations/` to the `leavehub` database in date order. `20261208_phone_applications.sql` creates the application table; `20261209_phone_device_catalog.sql` adds the admin-managed device catalogue and its application link. HR can then register the PKB phone under **Pengurusan Telefon Pintar**. Staff select an available model; its serial number and IMEI are maintained by HR.
+
 ## Database connection
 
 The connection is configured in `src/main/java/com/leavehub/DBConnection.java`. By default, the app connects to `jdbc:mysql://localhost:3306/leavehub` as `root` with an empty password.

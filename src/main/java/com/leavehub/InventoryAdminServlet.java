@@ -753,17 +753,6 @@ public class InventoryAdminServlet extends HttpServlet {
         }
 
 
-        /*
-         * Untuk sistem PKB sekarang lokasi inventori
-         * ditetapkan kepada Stor.
-         *
-         * Walaupun JSP menghantar location, backend
-         * masih memastikan nilai yang digunakan
-         * adalah "Stor".
-         */
-        location = "Stor";
-
-
         validateItem(
             itemName,
             category,
@@ -928,7 +917,8 @@ public class InventoryAdminServlet extends HttpServlet {
                     condition
                 );
 
-                ps.setString(
+                setNullableString(
+                    ps,
                     12,
                     location
                 );
@@ -1201,8 +1191,7 @@ public class InventoryAdminServlet extends HttpServlet {
         }
 
 
-        String location =
-                "Stor";
+        String location = clean(request.getParameter("location"));
 
 
         Connection con = null;
@@ -1479,7 +1468,8 @@ public class InventoryAdminServlet extends HttpServlet {
                     condition
                 );
 
-                ps.setString(
+                setNullableString(
+                    ps,
                     11,
                     location
                 );
@@ -2141,10 +2131,12 @@ public class InventoryAdminServlet extends HttpServlet {
             throws Exception {
 
         String checkSql = """
-            SELECT category_id
-            FROM inventory_categories
-            WHERE LOWER(category_name) = LOWER(?)
-            LIMIT 1
+            
+SELECT id
+FROM inventory_categories
+WHERE LOWER(category_name) = LOWER(?)
+LIMIT 1
+
         """;
 
         try (PreparedStatement ps = con.prepareStatement(checkSql)) {

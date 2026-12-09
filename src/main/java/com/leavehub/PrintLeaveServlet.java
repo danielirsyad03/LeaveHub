@@ -178,16 +178,19 @@ public class PrintLeaveServlet extends HttpServlet {
                 hodApprover.name
                     AS hod_approver_name,
 
-                managementApproval.decision
-                    AS management_decision,
+                CASE
+                    WHEN la.status IN ('APPROVED', 'REJECTED')
+                        THEN la.status
+                    ELSE managementApproval.decision
+                END AS management_decision,
 
-                managementApproval.remarks
+                COALESCE(la.remarks, managementApproval.remarks)
                     AS management_remarks,
 
-                managementApproval.decision_date
+                COALESCE(la.reviewed_at, managementApproval.decision_date)
                     AS management_decision_date,
 
-                managementApprover.name
+                COALESCE(finalReviewer.name, managementApprover.name)
                     AS management_approver_name
 
                 ,unitSupport.decision AS unit_support_decision
@@ -268,6 +271,10 @@ public class PrintLeaveServlet extends HttpServlet {
             LEFT JOIN users managementApprover
                 ON managementApprover.id =
                    managementApproval.approver_id
+
+
+            LEFT JOIN users finalReviewer
+                ON finalReviewer.id = la.reviewed_by
 
 
             WHERE la.id = ?

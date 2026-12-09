@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
+         version="6.0">
+    <servlet>
+        <servlet-name>com.leavehub.PhoneApplicationServlet</servlet-name>
+        <servlet-class>com.leavehub.PhoneApplicationServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>com.leavehub.PhoneApplicationServlet</servlet-name>
+        <url-pattern>/phone-apply</url-pattern>
+        <url-pattern>/my-phone-applications</url-pattern>
+        <url-pattern>/phone-approval</url-pattern>
+        <url-pattern>/phone-print</url-pattern>
+        <url-pattern>/phone-devices</url-pattern>
+    </servlet-mapping>
+</web-app>

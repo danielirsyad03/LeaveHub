@@ -1,7 +1,6 @@
 package com.leavehub;
 
 import jakarta.servlet.ServletException;
-import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -21,7 +20,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
-@WebServlet(urlPatterns = {"/phone-apply", "/my-phone-applications", "/phone-approval", "/phone-print", "/phone-devices"})
 public class PhoneApplicationServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 

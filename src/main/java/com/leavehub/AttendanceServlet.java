@@ -32,9 +32,9 @@ public class AttendanceServlet extends HttpServlet {
      *
      * Gunakan koordinat yang telah digunakan semasa ujian anda.
      */
-    private static final double OFFICE_LATITUDE = 6.124026;
-    private static final double OFFICE_LONGITUDE = 100.370669;
-    private static final double OFFICE_RADIUS_METERS = 200.0;
+    private static final double OFFICE_LATITUDE = 6.1232822;
+    private static final double OFFICE_LONGITUDE = 100.3719316;
+    private static final double OFFICE_RADIUS_METERS = 500.0;
 
 
     // ============================================================

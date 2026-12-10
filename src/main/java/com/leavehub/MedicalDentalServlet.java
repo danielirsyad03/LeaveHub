@@ -82,7 +82,7 @@ public class MedicalDentalServlet extends HttpServlet {
 
        private static final BigDecimal DEFAULT_DENTAL =
 
-               new BigDecimal("200.00");
+               new BigDecimal("400.00");
 
 
 
